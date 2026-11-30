@@ -21,7 +21,7 @@ const rpc = (id, method, params) => JSON.stringify({ jsonrpc: '2.0', id, method,
 function proxy(lines, env) {
   const r = spawnSync(process.execPath, [PROXY, '--', process.execPath, SERVER], {
     input: lines.join('\n') + '\n', encoding: 'utf8', timeout: 20000,
-    env: { ...process.env, CHISLE_DEFAULT_MODE: 'on', CHISLE_COMPRESS: '', ...env },
+    env: { ...process.env, CHISLE_DEFAULT_MODE: 'on', CHISLE_COMPRESS: '', CHISLE_MODEL_LAYER: 'off', ...env },
   });
   const byId = {};
   const raw = {};
