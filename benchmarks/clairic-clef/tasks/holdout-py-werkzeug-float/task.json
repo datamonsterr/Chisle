@@ -1,0 +1,42 @@
+{
+  "id": "holdout-py-werkzeug-float",
+  "stack": "python",
+  "shape": "fix",
+  "repo_url": "https://github.com/pallets/werkzeug",
+  "license": "BSD-3-Clause",
+  "base_commit": "b97e13cc74d8a45dca260d4037edd7d1f5094042",
+  "fix_commit": "f88164a271dd3e86a3241389ddc5c53eca4b9e4a",
+  "fix_subject": "Prevent scientific notation being used for floats",
+  "issue_url": "https://github.com/pallets/werkzeug/issues/3146",
+  "history": "squash",
+  "prompt": "Building a URL for a rule that uses the `float` converter can produce scientific notation. With `Map([Rule('/<float:v>', endpoint='a')])` bound to a server name, `adapter.build('a', {'v': 0.00001})` returns `/1e-05`, which is not even a URL that the same rule matches again (matching a float needs digits, a dot and digits), so generated links for very small or very large floats are broken. Float values should always be rendered in plain decimal notation in the built URL (no `e` exponent), while normal values such as `1.5` keep working. Make it work and keep the existing test suite passing.",
+  "setup": [
+    "python3 -m venv --without-pip .venv",
+    "pip --python .venv/bin/python install -q pytest==9.0.2 pytest-timeout==2.4.0 markupsafe==3.0.3 ephemeral-port-reserve==1.1.4 cryptography==46.0.5 watchdog==6.0.0",
+    "V=$(sed -n 's/^version = \"\\(.*\\)\"/\\1/p' pyproject.toml | head -1); D=.venv/lib/python3.12/site-packages/werkzeug-$V.dist-info; mkdir -p $D && printf 'Metadata-Version: 2.1\\nName: werkzeug\\nVersion: %s\\n' \"$V\" > $D/METADATA",
+    "printf '../../../../src\\n' > .venv/lib/python3.12/site-packages/_src.pth"
+  ],
+  "git_exclude": [
+    ".venv/",
+    ".pytest_cache/",
+    "__pycache__/"
+  ],
+  "env": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "suite_cmd": ".venv/bin/python -m pytest -q -p no:cacheprovider --timeout=120",
+  "hidden_cmd": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_routing.py",
+  "hidden_files": [
+    "tests/test_routing.py"
+  ],
+  "test_globs": [
+    "tests/**"
+  ],
+  "leak_patterns": [
+    "f88164a",
+    "Prevent scientific notation",
+    "werkzeug/issues/3146",
+    "does not produce scientific notation"
+  ],
+  "timeout_min": 30
+}

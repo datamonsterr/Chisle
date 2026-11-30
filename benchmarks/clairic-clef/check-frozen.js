@@ -8,7 +8,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const HERE = __dirname;
-const PATHS = ['benchmarks/clairic-clef/tasks', 'benchmarks/clairic-clef/run.js', 'benchmarks/clairic-clef/prepare.js'];
+const PATHS = ['benchmarks/clairic-clef/tasks', 'benchmarks/clairic-clef/run.js', 'benchmarks/clairic-clef/prepare.js', 'benchmarks/clairic-clef/lib.js'];
 
 function checkFrozen(root = path.join(HERE, '..', '..'), frozenFile = path.join(root, 'benchmarks/clairic-clef/FROZEN')) {
   let hash;

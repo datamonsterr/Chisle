@@ -1,0 +1,13 @@
+{
+  "main": [
+    "py-click-runner-eof",
+    "py-click-show-envvar",
+    "js-dayjs-updatelocale",
+    "ts-remeda-funnel-pending",
+    "rs-serde-json-wtf8"
+  ],
+  "holdout": [
+    "holdout-js-commander-helpgroup",
+    "holdout-py-werkzeug-float"
+  ]
+}
