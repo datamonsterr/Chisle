@@ -13,6 +13,7 @@ const { execFileSync } = require('child_process');
 const B = path.join(__dirname, '..', 'benchmarks', 'clairic-clef');
 const L = require(path.join(B, 'lib.js'));
 const { evaluate } = require(path.join(B, 'stop-rule.js'));
+const P = require(path.join(B, 'policy.js'));
 const { checkFrozen } = require(path.join(B, 'check-frozen.js'));
 
 // ── stats ────────────────────────────────────────────────────────────────────
@@ -257,25 +258,33 @@ test('selectTasks', () => {
 // ── stop rule ────────────────────────────────────────────────────────────────
 const it = (iter, cost, pass = 1, spend = 5) => ({ iter, commit: 'c' + iter, raw_dir: 'r' + iter, cost_per_task: cost, pass_rate: pass, spend_usd: spend });
 
-test('stop rule: continue while improving', () => {
+test('stop rule: continue while improving (>= 2% each time)', () => {
   const r = evaluate([it(1, 1), it(2, 0.9), it(3, 0.8), it(4, 0.7), it(5, 0.6)], 0.8);
   assert.equal(r.decision, 'continue');
+  assert.equal(r.best.iter, 5);
   assert.equal(r.revert, false);
 });
 
-test('stop rule: stale after 4 consecutive iterations under 2% improvement', () => {
-  const r = evaluate([it(1, 1), it(2, 0.5), it(3, 0.495), it(4, 0.5), it(5, 0.49), it(6, 0.492)], 0.8);
+test('stop rule: stale counter reaches 4 without a 2% gain at equal-or-better pass rate', () => {
+  const r = evaluate([it(1, 1), it(2, 0.5), it(3, 0.495), it(4, 0.5), it(5, 0.499), it(6, 0.492)], 0.8);
   assert.equal(r.decision, 'stop');
   assert.equal(r.rules[0].rule, 'stale');
-  // only 3 flat iterations is not enough
-  assert.equal(evaluate([it(1, 1), it(2, 0.5), it(3, 0.5), it(4, 0.5), it(5, 0.5), it(6, 0.5)], 0.8).decision, 'stop');
+  assert.equal(r.best.iter, 2);
   assert.equal(evaluate([it(1, 1), it(2, 0.5), it(3, 0.5), it(4, 0.5), it(5, 0.5)], 0.8).decision, 'continue');
-  // a 2% improvement inside the window resets it
-  assert.equal(evaluate([it(1, 1), it(2, 0.5), it(3, 0.5), it(4, 0.48), it(5, 0.48), it(6, 0.48)], 0.8).decision, 'continue');
+  // exactly 0.98 x best counts as an improvement and resets the counter
+  assert.equal(evaluate([it(1, 1), it(2, 1), it(3, 1), it(4, 1), it(5, 0.98)], 0.8).decision, 'continue');
+  assert.equal(evaluate([it(1, 1), it(2, 1), it(3, 1), it(4, 1), it(5, 0.99)], 0.8).decision, 'stop');
 });
 
-test('stop rule: null costs never improve; first finite cost does', () => {
-  assert.equal(evaluate([it(1, null), it(2, null), it(3, null), it(4, null), it(5, null)], 0.8).decision, 'stop');
+test('stop rule: cheaper but lower pass rate is not an improvement', () => {
+  const r = evaluate([it(1, 1, 1), it(2, 0.5, 0.8), it(3, 0.4, 0.8), it(4, 0.3, 0.6), it(5, 0.2, 0.2)], 0.5);
+  assert.equal(r.decision, 'stop');
+  assert.equal(r.best.iter, 1);
+  assert.equal(r.stale, 4);
+});
+
+test('stop rule: null costs never become best; first finite cost does', () => {
+  assert.equal(evaluate([it(1, null), it(2, null), it(3, null), it(4, null)], 0.8).decision, 'stop');
   assert.equal(evaluate([it(1, null), it(2, null), it(3, null), it(4, null), it(5, 1)], 0.8).decision, 'continue');
 });
 
@@ -325,4 +334,50 @@ test('checkFrozen: needs FROZEN, a real commit, and no diff in frozen paths', ()
     fs.writeFileSync(path.join(root, 'benchmarks/clairic-clef/tasks/t/new.json'), '{}');
     assert.equal(checkFrozen(root, frozen).ok, false, 'untracked task file');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+// ── model-layer policy ───────────────────────────────────────────────────────
+const calls = (...rs) => rs.map((r) => JSON.stringify(r)).join('\n');
+const okc = { ok: true, reason: null }, c429 = { ok: false, reason: 'http_429' };
+
+test('applyModelPolicy: quota/auth failures invalidate an arm C cell, cost kept', () => {
+  const cell = { arm: 'C', pass: true, invalid: false, invalid_reasons: [], cost_total_usd: 0.5 };
+  const r = P.applyModelPolicy(cell, calls(okc, c429, c429, { ok: false, reason: 'http_401' }));
+  assert.equal(r.invalid, true);
+  assert.ok(r.invalid_reasons.includes('model layer unavailable (http_429 x 2)'));
+  assert.ok(r.invalid_reasons.includes('model layer unavailable (http_401 x 1)'));
+  assert.equal(r.cost_total_usd, 0.5);
+  assert.deepEqual(r.model_calls, { ok: 1, http_429: 2, http_401: 1 });
+  assert.equal(P.applyModelPolicy(cell, calls({ ok: false, reason: 'http_403' })).invalid, true);
+});
+
+test('applyModelPolicy: timeouts, 5xx and A/B cells stay valid', () => {
+  const cell = { arm: 'C', invalid: false, invalid_reasons: [] };
+  const r = P.applyModelPolicy(cell, calls(okc, { ok: false, reason: 'timeout' }, { ok: false, reason: 'http_503' }, { ok: false, reason: 'network' }));
+  assert.equal(r.invalid, false);
+  assert.deepEqual(r.model_calls, { ok: 1, timeout: 1, http_503: 1, network: 1 });
+  assert.equal(P.applyModelPolicy({ arm: 'A' }, calls(c429)).invalid, undefined);
+  assert.equal(P.applyModelPolicy(cell, '').invalid, false);
+});
+
+test('fmtCounts and mergeCounts', () => {
+  assert.equal(P.fmtCounts(P.mergeCounts([{ ok: 3, timeout: 1 }, { ok: 2, http_429: 1 }])), 'ok 5, http_429 1, timeout 1');
+  assert.equal(P.fmtCounts({}), '-');
+});
+
+test('buildReport: C vs baseline A and B', () => {
+  const mk = (arm, task, pass, cost, extra = {}) => ({ arm, task, pass, invalid: false, cost_total_usd: cost, usage: {}, workers_ai: { cost_usd: 0 }, ...extra });
+  const base = [mk('A', 't1', true, 2), mk('A', 't2', true, 2), mk('B', 't1', true, 1.5), mk('B', 't2', false, 1.5)];
+  const iter = [mk('C', 't1', true, 1, { fork_sha: 'abc', model_calls: { ok: 4 }, workers_ai: { cost_usd: 0.1 } }), mk('C', 't2', true, 1, { model_calls: { ok: 1, http_429: 1 } })];
+  const r = P.buildReport(iter, base);
+  assert.equal(r.cost_per_task, 1);
+  assert.equal(r.vs_A, -0.5);
+  assert.equal(r.vs_B, (1 - 3) / 3);
+  assert.equal(r.pass_rate, 1);
+  assert.equal(r.B_pass_rate, 0.5);
+  assert.equal(r.spend_usd, 2);
+  assert.deepEqual(r.per_task, { t1: '1/1', t2: '1/1' });
+  assert.deepEqual(r.model_calls, { ok: 5, http_429: 1 });
+  assert.equal(r.commit, 'abc');
+  assert.match(P.renderReport(3, r), /\| 3 \| \$1\.0000 \| -50\.0% \|/);
 });
