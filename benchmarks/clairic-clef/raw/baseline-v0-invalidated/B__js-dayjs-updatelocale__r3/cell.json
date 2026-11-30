@@ -1,0 +1,34 @@
+{
+  "arm": "B",
+  "task": "js-dayjs-updatelocale",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "fork_sha": null,
+  "chisle_version": "3.14.2",
+  "frozen": "b7617ae648b3f9fdb5f9cd8a9fa9319ea462fa35",
+  "started": "2026-11-30T19:54:07.525Z",
+  "duration_s": 15.4,
+  "exit_code": 0,
+  "timed_out": false,
+  "is_error": false,
+  "total_cost_usd": 0.1149107,
+  "usage": {
+    "input_tokens": 6,
+    "output_tokens": 693,
+    "cache_creation_input_tokens": 25616,
+    "cache_read_input_tokens": 55047
+  },
+  "num_turns": 3,
+  "workers_ai": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cost_usd": 0
+  },
+  "cost_total_usd": 0.1149107,
+  "hidden_pass": true,
+  "suite_pass": true,
+  "pass": true,
+  "invalid": false,
+  "invalid_reasons": [],
+  "tests_reset": []
+}

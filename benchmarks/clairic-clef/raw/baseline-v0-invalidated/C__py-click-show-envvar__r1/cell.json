@@ -1,0 +1,34 @@
+{
+  "arm": "C",
+  "task": "py-click-show-envvar",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "fork_sha": "4f9eb1430c993a31ac0b089198a5c2692ada1df7",
+  "chisle_version": "3.14.2",
+  "frozen": "b7617ae648b3f9fdb5f9cd8a9fa9319ea462fa35",
+  "started": "2026-11-30T19:52:00.714Z",
+  "duration_s": 31.1,
+  "exit_code": 0,
+  "timed_out": false,
+  "is_error": false,
+  "total_cost_usd": 0.1604388,
+  "usage": {
+    "input_tokens": 14,
+    "output_tokens": 2053,
+    "cache_creation_input_tokens": 29620,
+    "cache_read_input_tokens": 214008
+  },
+  "num_turns": 7,
+  "workers_ai": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cost_usd": 0
+  },
+  "cost_total_usd": 0.1604388,
+  "hidden_pass": true,
+  "suite_pass": true,
+  "pass": true,
+  "invalid": false,
+  "invalid_reasons": [],
+  "tests_reset": []
+}

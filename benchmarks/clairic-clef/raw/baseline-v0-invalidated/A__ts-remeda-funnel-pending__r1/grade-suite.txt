@@ -1,0 +1,28 @@
+
+ RUN  v4.1.11 /home/agent/.cache/chisle-bench/runs/A__ts-remeda-funnel-pending__r1-a87e7329/ws/packages/remeda
+
+ ❯ |runtime| src/funnel.test.ts (42 tests | 1 failed) 853ms
+       × delay and maxBurstDurationMs are equal 24ms
+
+ Test Files  1 failed | 176 passed (177)
+      Tests  1 failed | 2391 passed | 10 expected fail | 1 todo (2403)
+   Start at  02:59:31
+   Duration  8.07s (transform 10.63s, setup 0ms, import 15.09s, tests 16.46s, environment 33ms)
+
+[tsconfig-paths] An error occurred while parsing "/home/agent/.cache/chisle-bench/runs/A__ts-remeda-funnel-pending__r1-a87e7329/ws/packages/docs/tsconfig.json". See below for details. To disable this message, set the `ignoreConfigErrors` option to true.
+[tsconfig-paths] An error occurred while parsing "/home/agent/.cache/chisle-bench/runs/A__ts-remeda-funnel-pending__r1-a87e7329/ws/packages/docs/tsconfig.json". See below for details. To disable this message, set the `ignoreConfigErrors` option to true.
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |runtime| src/funnel.test.ts > non-trivial (>0ms) timer duration > both timers > delay and maxBurstDurationMs are equal
+AssertionError: expected "vi.fn()" to be called 2 times, but got 1 times
+ ❯ src/funnel.test.ts:485:22
+    483|       foo.call("f");
+    484|
+    485|       expect(mockFn).toHaveBeenCalledTimes(2);
+       |                      ^
+    486|       expect(mockFn).toHaveBeenLastCalledWith(["b", "c"]);
+    487|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

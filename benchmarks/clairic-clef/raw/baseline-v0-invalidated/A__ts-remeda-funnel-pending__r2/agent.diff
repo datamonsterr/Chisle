@@ -1,0 +1,133 @@
+diff --git a/packages/remeda/src/funnel.test-d.ts b/packages/remeda/src/funnel.test-d.ts
+index 0028c9c..ce14470 100644
+--- a/packages/remeda/src/funnel.test-d.ts
++++ b/packages/remeda/src/funnel.test-d.ts
+@@ -124,3 +124,19 @@ describe("prevent bad options", () => {
+     funnel(doNothing(), { triggerAt: "both", minGapMs: 100 });
+   });
+ });
++
++describe("pendingData", () => {
++  test("is typed by the reducer's data", () => {
++    const sut = funnel(doNothing(), {
++      reducer: (acc: number | undefined, n: number) => (acc ?? 0) + n,
++    });
++
++    expectTypeOf(sut.pendingData).toEqualTypeOf<number | undefined>();
++  });
++
++  test("is undefined without a reducer", () => {
++    const sut = funnel(doNothing(), {});
++
++    expectTypeOf(sut.pendingData).toBeUndefined();
++  });
++});
+diff --git a/packages/remeda/src/funnel.test.ts b/packages/remeda/src/funnel.test.ts
+index 953c5fe..751890d 100644
+--- a/packages/remeda/src/funnel.test.ts
++++ b/packages/remeda/src/funnel.test.ts
+@@ -1023,3 +1023,46 @@ describe("edge-cases", () => {
+     expect(mockFn).toHaveBeenCalledTimes(2);
+   });
+ });
++
++describe("pendingData", () => {
++  test("is undefined on a fresh funnel and without a reducer", () => {
++    const foo = vi.fn();
++    const sut = funnel(foo, { minQuietPeriodMs: 100 });
++
++    expect(sut.pendingData).toBeUndefined();
++
++    sut.call();
++
++    expect(sut.pendingData).toBeUndefined();
++  });
++
++  test("exposes accumulated data until flushed, cancelled, or invoked", async () => {
++    const foo = vi.fn();
++    const sut = funnel(foo, {
++      reducer: (acc: number | undefined, n: number) => (acc ?? 0) + n,
++      minQuietPeriodMs: 100,
++    });
++
++    expect(sut.pendingData).toBeUndefined();
++
++    sut.call(1);
++    sut.call(2);
++
++    expect(sut.pendingData).toBe(3);
++
++    sut.flush();
++
++    expect(foo).toHaveBeenCalledExactlyOnceWith(3);
++    expect(sut.pendingData).toBeUndefined();
++
++    sut.call(5);
++    sut.cancel();
++
++    expect(sut.pendingData).toBeUndefined();
++
++    sut.call(7);
++    await sleep(150);
++
++    expect(sut.pendingData).toBeUndefined();
++  });
++});
+diff --git a/packages/remeda/src/funnel.ts b/packages/remeda/src/funnel.ts
+index deafb45..2ce9e30 100644
+--- a/packages/remeda/src/funnel.ts
++++ b/packages/remeda/src/funnel.ts
+@@ -39,7 +39,7 @@ type FunnelTimingOptions =
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TypeScript has some quirks with generic function types, and works best with `any` and not `unknown`. This follows the typing of built-in utilities like `ReturnType` and `Parameters`.
+ type RestArguments = any[];
+ 
+-type Funnel<Args extends RestArguments = []> = {
++type Funnel<Args extends RestArguments = [], R = never> = {
+   /**
+    * Call the function. This might result in the `execute` function being called
+    * now or later, depending on it's configuration and it's current state.
+@@ -66,6 +66,14 @@ type Funnel<Args extends RestArguments = []> = {
+    * The funnel is in it's initial state (there are no active timeouts).
+    */
+   readonly isIdle: boolean;
++
++  /**
++   * The data accumulated by the `reducer` from calls to `call` that has not
++   * yet been passed to the callback. It is `undefined` when nothing is pending
++   * (a fresh funnel, or right after a flush, a cancel, or an invocation), and
++   * always when no `reducer` was provided.
++   */
++  readonly pendingData: R | undefined;
+ };
+ 
+ /**
+@@ -150,6 +158,9 @@ type Funnel<Args extends RestArguments = []> = {
+  * - `flush` - Triggers an invocation even if there are active timeouts, and
+  * then resets the funnel to it's initial state.
+  * - `isIdle` - Checks if there are any active timeouts.
++ * - `pendingData` - The `reducer`'s accumulated result that hasn't yet been
++ * passed to `callback`, or `undefined` when nothing is pending (including
++ * when no `reducer` was provided).
+  * @signature
+  *   funnel(callback, options);
+  * @example
+@@ -181,7 +192,7 @@ export function funnel<Args extends RestArguments = [], R = never>(
+     minGapMs,
+     reducer = voidReducer,
+   }: FunnelOptions<Args, R>,
+-): Funnel<Args> {
++): Funnel<Args, R> {
+   // We manage execution via 2 timeouts, one to track bursts of calls, and one
+   // to track the interval between invocations. Together we refer to the period
+   // where any of these are active as a "cool-down period".
+@@ -321,5 +332,10 @@ export function funnel<Args extends RestArguments = [], R = never>(
+     get isIdle() {
+       return burstTimeoutId === undefined && intervalTimeoutId === undefined;
+     },
++
++    get pendingData() {
++      // The void reducer's placeholder is an internal detail that must not leak.
++      return preparedData === VOID_REDUCER_SYMBOL ? undefined : preparedData;
++    },
+   };
+ }

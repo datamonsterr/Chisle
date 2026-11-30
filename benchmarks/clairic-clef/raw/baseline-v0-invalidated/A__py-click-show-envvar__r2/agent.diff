@@ -1,0 +1,91 @@
+diff --git a/CHANGES.md b/CHANGES.md
+index 7f1b485..7eadb3d 100644
+--- a/CHANGES.md
++++ b/CHANGES.md
+@@ -2,6 +2,9 @@
+ 
+ Unreleased
+ 
++- `Option.get_error_hint` lists every env var when `envvar` is a sequence, and an
++  empty `envvar` is treated as unset in error hints and `--help`, so the
++  `auto_envvar_prefix` fallback applies.
+ - Fix `copy.deepcopy()` and `pickle` on a `Parameter`, `Option` or `Command`. {pr}`3805`
+ - A `KeyboardInterrupt` arriving while `Command.main()` reports an abort or an error,
+   or while it exits, no longer escapes as an unhandled traceback. The command still
+diff --git a/src/click/core.py b/src/click/core.py
+index 9cf05a9..1dba4b7 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3270,8 +3270,12 @@ class Option(Parameter):
+ 
+     def get_error_hint(self, ctx: Context | None) -> str:
+         result = super().get_error_hint(ctx)
+-        if self.show_envvar and self.envvar is not None:
+-            result += f" (env var: '{self.envvar}')"
++        if self.show_envvar and self.envvar:
++            if isinstance(self.envvar, str):
++                result += f" (env var: '{self.envvar}')"
++            else:
++                names = ", ".join(f"'{e}'" for e in self.envvar)
++                result += f" (env var: {names})"
+         return result
+ 
+     def _parse_decls(
+@@ -3439,7 +3443,7 @@ class Option(Parameter):
+         if self.show_envvar:
+             envvar = self.envvar
+ 
+-            if envvar is None:
++            if not envvar:
+                 if (
+                     self.allow_from_autoenv
+                     and ctx.auto_envvar_prefix is not None
+@@ -3447,7 +3451,7 @@ class Option(Parameter):
+                 ):
+                     envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
+ 
+-            if envvar is not None:
++            if envvar:
+                 if isinstance(envvar, str):
+                     extra["envvars"] = (envvar,)
+                 else:
+diff --git a/tests/test_options.py b/tests/test_options.py
+index 0656a0b..2b45ea3 100644
+--- a/tests/test_options.py
++++ b/tests/test_options.py
+@@ -3653,3 +3653,35 @@ def test_flag_value_on_option_with_zero_or_one_args(flag_type, args, expect_outp
+     result = runner.invoke(cmd, args)
+     assert result.exit_code == 0
+     assert result.output == expect_output
++
++
++@pytest.mark.parametrize(
++    ("envvar", "suffix"),
++    [
++        ("UNITS", " (env var: 'UNITS')"),
++        (["A", "B"], " (env var: 'A', 'B')"),
++        (("A", "B"), " (env var: 'A', 'B')"),
++        (["UNITS"], " (env var: 'UNITS')"),
++        ([], ""),
++        ((), ""),
++        ("", ""),
++        (None, ""),
++    ],
++)
++def test_error_hint_envvar(envvar, suffix):
++    opt = click.Option(["--units"], envvar=envvar, show_envvar=True)
++    assert opt.get_error_hint(None) == "'--units'" + suffix
++
++
++@pytest.mark.parametrize("envvar", ["", []])
++def test_help_empty_envvar(runner, envvar):
++    @click.command()
++    @click.option("--name", envvar=envvar, show_envvar=True)
++    def cli(name):
++        pass
++
++    result = runner.invoke(cli, ["--help"])
++    assert "env var" not in result.output
++
++    result = runner.invoke(cli, ["--help"], auto_envvar_prefix="PRE")
++    assert "[env var: PRE_NAME]" in result.output

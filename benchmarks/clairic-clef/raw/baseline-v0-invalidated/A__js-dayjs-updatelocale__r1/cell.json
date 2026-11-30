@@ -1,0 +1,36 @@
+{
+  "arm": "A",
+  "task": "js-dayjs-updatelocale",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "fork_sha": null,
+  "chisle_version": null,
+  "frozen": "b7617ae648b3f9fdb5f9cd8a9fa9319ea462fa35",
+  "started": "2026-11-30T19:53:24.162Z",
+  "duration_s": 86.9,
+  "exit_code": 0,
+  "timed_out": false,
+  "is_error": false,
+  "total_cost_usd": 0.14525890000000002,
+  "usage": {
+    "input_tokens": 6,
+    "output_tokens": 369,
+    "cache_creation_input_tokens": 1922,
+    "cache_read_input_tokens": 76219
+  },
+  "num_turns": 2,
+  "workers_ai": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cost_usd": 0
+  },
+  "cost_total_usd": 0.14525890000000002,
+  "hidden_pass": true,
+  "suite_pass": true,
+  "pass": true,
+  "invalid": false,
+  "invalid_reasons": [],
+  "tests_reset": [
+    "restored test/plugin/updateLocale.test.js"
+  ]
+}

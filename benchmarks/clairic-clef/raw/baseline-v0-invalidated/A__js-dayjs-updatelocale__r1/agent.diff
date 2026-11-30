@@ -1,0 +1,72 @@
+diff --git a/src/plugin/updateLocale/index.js b/src/plugin/updateLocale/index.js
+index 7126f7e..d66ef5c 100644
+--- a/src/plugin/updateLocale/index.js
++++ b/src/plugin/updateLocale/index.js
+@@ -1,13 +1,31 @@
++const isPlainObject = (value) => {
++  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
++  const proto = Object.getPrototypeOf(value)
++  return proto === Object.prototype || proto === null
++}
++
++// Recursively merge `source` into `target`. Plain objects are merged key by key,
++// anything else (arrays, primitives, functions, null) replaces the target value.
++// Source plain objects are copied rather than aliased, so customConfig is never
++// shared with the locale.
++const mergeConfig = (target, source) => {
++  Object.keys(source).forEach((key) => {
++    const value = source[key]
++    if (isPlainObject(value)) {
++      target[key] = mergeConfig(isPlainObject(target[key]) ? target[key] : {}, value)
++    } else {
++      target[key] = value
++    }
++  })
++  return target
++}
++
+ export default (option, Dayjs, dayjs) => {
+   dayjs.updateLocale = function (locale, customConfig) {
+     const localeList = dayjs.Ls
+     const localeConfig = localeList[locale]
+     if (!localeConfig) return
+-    const customConfigKeys = customConfig ? Object.keys(customConfig) : []
+-    customConfigKeys.forEach((c) => {
+-      localeConfig[c] = customConfig[c]
+-    })
++    if (customConfig) mergeConfig(localeConfig, customConfig)
+     return localeConfig // eslint-disable-line consistent-return
+   }
+ }
+-
+diff --git a/test/plugin/updateLocale.test.js b/test/plugin/updateLocale.test.js
+index 1fdfe93..e37f658 100644
+--- a/test/plugin/updateLocale.test.js
++++ b/test/plugin/updateLocale.test.js
+@@ -79,4 +79,26 @@ describe('Update locale', () => {
+     expect(dayjs('').format()).toBe(moment('').format())
+     expect(dayjs('otherString').format()).toBe(moment('otherString').format())
+   })
++
++  it('Deep merges nested formats and keeps the other keys', () => {
++    dayjs.locale('en')
++    dayjs.updateLocale('en', {
++      formats: { LT: 'HH:mm', LTS: 'HH:mm:ss', LL: 'MMMM D, YYYY' }
++    })
++    dayjs.updateLocale('en', { formats: { L: 'DD/MM/YYYY' } })
++
++    const { formats } = dayjs.Ls.en
++    expect(formats.L).toEqual('DD/MM/YYYY')
++    expect(formats.LT).toEqual('HH:mm')
++    expect(formats.LTS).toEqual('HH:mm:ss')
++    expect(formats.LL).toEqual('MMMM D, YYYY')
++    expect(dayjs('2020-01-02T13:05:09').format('LT')).toEqual('13:05')
++  })
++
++  it('Replaces arrays wholesale', () => {
++    dayjs.locale('en')
++    dayjs.updateLocale('en', { weekdays: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] })
++    expect(dayjs.Ls.en.weekdays).toEqual(['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'])
++    expect(dayjs('2020-01-05').format('dddd')).toEqual('Su')
++  })
+ })
