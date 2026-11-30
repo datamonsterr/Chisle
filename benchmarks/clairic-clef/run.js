@@ -227,6 +227,7 @@ async function runCell(cell, ctx) {
       XDG_CONFIG_HOME: path.join(home, '.config'), XDG_CACHE_HOME: path.join(home, '.cache'), XDG_STATE_HOME: path.join(home, '.local', 'state'),
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1', DISABLE_AUTOUPDATER: '1',
     };
+    Object.assign(envOverrides, L.rustEnv(process.env, REAL_HOME, fs.existsSync(path.join(REAL_HOME, '.rustup')), home));
     for (const d of [envOverrides.XDG_CONFIG_HOME, envOverrides.XDG_CACHE_HOME, envOverrides.XDG_STATE_HOME]) fs.mkdirSync(d, { recursive: true });
     const modelLog = path.join(root, 'model-calls.jsonl');
     if (arm !== 'A') envOverrides.CHISLE_UPDATE_CHECK = '0';

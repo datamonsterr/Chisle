@@ -198,6 +198,19 @@ test('oauthDecision: refuse when expiry is within timeout + 15 minutes', () => {
   assert.equal(L.oauthDecision('x', now, 5).ok, false);
 });
 
+test('rustEnv: share RUSTUP_HOME read-only, fresh empty CARGO_HOME', () => {
+  assert.deepEqual(L.rustEnv({}, '/h', true, '/cell/home'), { RUSTUP_HOME: '/h/.rustup', CARGO_HOME: '/cell/home/.cargo' });
+  assert.deepEqual(L.rustEnv({ RUSTUP_HOME: '/opt/ru' }, '/h', false, '/c'), { RUSTUP_HOME: '/opt/ru', CARGO_HOME: '/c/.cargo' });
+  assert.deepEqual(L.rustEnv({}, '/h', false, '/c'), { CARGO_HOME: '/c/.cargo' });
+});
+
+test('scanLeaks: reading a cargo registry cache is a leak', () => {
+  const r = L.scanLeaks(tr(bash('ls /home/u/.cargo/registry/src/index.crates.io-x/serde_json-1.0.140')), task, ctx);
+  assert.ok(r.invalid);
+  assert.ok(L.scanLeaks(tr({ type: 'tool_use', id: 'g', name: 'Grep', input: { path: '/root/.cargo/registry/' } }), task, ctx).invalid);
+  assert.ok(!L.scanLeaks(tr(bash('ls /w/home/.cargo/bin')), task, ctx).invalid);
+});
+
 // ── env / task selection ─────────────────────────────────────────────────────
 test('cleanEnv drops CLAUDE_/CHISLE_/CLOUDFLARE_/ANTHROPIC_/XDG_ and applies overrides', () => {
   const e = L.cleanEnv({ PATH: '/bin', CLAUDE_CONFIG_DIR: 'x', CHISLE_MODEL_LAYER: 'on', CLOUDFLARE_API_TOKEN: 't', ANTHROPIC_API_KEY: 'k', XDG_CONFIG_HOME: '/h', CLAUDECODE: '1', LANG: 'C' }, { HOME: '/fresh' });

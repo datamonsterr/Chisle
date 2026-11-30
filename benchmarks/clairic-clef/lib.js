@@ -155,7 +155,7 @@ function scanLeaks(jsonl, task, ctx = {}) {
   const repoUrl = String(task.repo_url || '').replace(/\.git$/, '').replace(/\/$/, '');
   const registry = pkg ? [`pypi.org/project/${pkg}`, `npmjs.com/package/${pkg}`, `crates.io/crates/${pkg}`, `pkg.go.dev/${slug || pkg}`, `rubygems.org/gems/${pkg}`] : [];
   const needles = [repoUrl, ...registry].filter(Boolean).map((s) => s.replace(/^https?:\/\//, '').toLowerCase());
-  const pathNeedles = ['benchmarks/clairic-clef/tasks', 'chisle-bench/templates', ctx.templatesDir, ctx.chisleRoot && ctx.chisleRoot + '/benchmarks/clairic-clef/tasks'].filter(Boolean);
+  const pathNeedles = ['benchmarks/clairic-clef/tasks', 'chisle-bench/templates', '/.cargo/registry/', ctx.templatesDir, ctx.chisleRoot && ctx.chisleRoot + '/benchmarks/clairic-clef/tasks'].filter(Boolean);
   const leakRes = (task.leak_patterns || []).map((p) => { try { return [p, new RegExp(p)]; } catch (_) { return null; } }).filter(Boolean);
   const pkgPat = pkg ? pkgRe(pkg) : null;
 
@@ -251,6 +251,15 @@ function cleanEnv(parent, overrides) {
   for (const [k, v] of Object.entries(parent)) if (!SCRUB.test(k)) env[k] = v;
   return Object.assign(env, overrides);
 }
+// Rust: toolchains come from the real rustup (read-only use); CARGO_HOME is fresh
+// and empty so the real registry (newer task crates = answer leak) and config are invisible.
+function rustEnv(parent, realHome, hasRustup, cellHome) {
+  const o = {};
+  if (parent.RUSTUP_HOME) o.RUSTUP_HOME = parent.RUSTUP_HOME;
+  else if (hasRustup) o.RUSTUP_HOME = realHome + '/.rustup';
+  o.CARGO_HOME = cellHome + '/.cargo';
+  return o;
+}
 const substWs = (s, ws) => String(s).split('$WS').join(ws);
 
 // ── task selection ──────────────────────────────────────────────────────────
@@ -309,6 +318,6 @@ module.exports = {
   median, spread, sum, pickResult, claudeUsage, sumModelCalls, totalCost,
   globToRegex, matchesAnyGlob, parsePorcelain, planTestReset, decideGrade,
   repoSlug, packageName, transcriptSegments, scanLeaks,
-  oauthDecision, redact, findSecret, parseEnvFile, oauthSecrets, cleanEnv, substWs, selectTasks,
+  oauthDecision, redact, findSecret, parseEnvFile, oauthSecrets, cleanEnv, rustEnv, substWs, selectTasks,
   summarize, aggregate, counted,
 };
