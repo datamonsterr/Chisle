@@ -19,8 +19,8 @@ function loadCells(dirs) {
 const usd = (x) => (x == null ? '-' : '$' + x.toFixed(4));
 const num = (x) => (x == null ? '-' : String(Math.round(x)));
 const pct = (x) => (x == null ? '-' : (x * 100).toFixed(0) + '%');
-const HEAD = ['runs', 'pass', 'pass rate', 'invalid', 'cost median', 'min-max', 'total', 'cost/task', 'in tok', 'out tok', 'cache read', 'cache write', 'Workers AI'];
-const row = (s) => [s.runs, s.passes, pct(s.pass_rate), s.invalid, usd(s.cost_median), `${usd(s.cost_min)}-${usd(s.cost_max)}`, usd(s.cost_total), usd(s.cost_per_task),
+const HEAD = ['runs', 'pass', 'pass rate', 'invalid', 'flaky', 'cost median', 'min-max', 'total', 'cost/task', 'in tok', 'out tok', 'cache read', 'cache write', 'Workers AI'];
+const row = (s) => [s.runs, s.passes, pct(s.pass_rate), s.invalid, s.flaky, usd(s.cost_median), `${usd(s.cost_min)}-${usd(s.cost_max)}`, usd(s.cost_total), usd(s.cost_per_task),
   num(s.input_tokens_median), num(s.output_tokens_median), num(s.cache_read_tokens_median), num(s.cache_creation_tokens_median), usd(s.workers_ai_cost)];
 const table = (first, rows) => [`| ${[first, ...HEAD].join(' | ')} |`, `|${' --- |'.repeat(HEAD.length + 1)}`, ...rows.map(([k, s]) => `| ${[k, ...row(s)].join(' | ')} |`)].join('\n');
 

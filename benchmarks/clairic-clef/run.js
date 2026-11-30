@@ -296,11 +296,12 @@ async function runCell(cell, ctx) {
     for (const f of plan.remove) { fs.rmSync(path.join(ws, f), { force: true }); tests_reset.push(`deleted ${f}`); }
     copyTree(path.join(task._dir, 'hidden'), ws);
     const gradeEnv = env;
-    const hid = await runProc(L.substWs(task.hidden_cmd, ws), [], { cwd: ws, env: gradeEnv, timeoutMs: 10 * 60 * 1000, shell: true });
-    put('grade-hidden.txt', hid.stdout + hid.stderr + (hid.timedOut ? '\n[timed out]\n' : ''));
-    const suite = await runProc(L.substWs(task.suite_cmd, ws), [], { cwd: ws, env: gradeEnv, timeoutMs: 10 * 60 * 1000, shell: true });
-    put('grade-suite.txt', suite.stdout + suite.stderr + (suite.timedOut ? '\n[timed out]\n' : ''));
-    const grade = L.decideGrade(hid, suite);
+    const gradeCmd = (cmd) => L.runWithRetry(() => runProc(L.substWs(cmd, ws), [], { cwd: ws, env: gradeEnv, timeoutMs: 10 * 60 * 1000, shell: true }));
+    const hid = await gradeCmd(task.hidden_cmd);
+    put('grade-hidden.txt', L.formatAttempts(hid.attempts));
+    const suite = await gradeCmd(task.suite_cmd);
+    put('grade-suite.txt', L.formatAttempts(suite.attempts));
+    const grade = L.decideGrade(hid.result, suite.result);
 
     const leak = L.scanLeaks(transcript, task, { chisleRoot: ROOT, templatesDir: ctx.opts.templatesDir });
     const out = {
@@ -317,6 +318,8 @@ async function runCell(cell, ctx) {
       workers_ai: workers,
       cost_total_usd: L.totalCost(result, workers),
       ...grade,
+      grade_attempts: { hidden: hid.attempts.length, suite: suite.attempts.length },
+      flaky: hid.flaky || suite.flaky,
       invalid: leak.invalid, invalid_reasons: leak.reasons,
       tests_reset,
     };

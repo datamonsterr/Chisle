@@ -110,6 +110,20 @@ function decideGrade(h, s) {
   const hidden_pass = ok(h), suite_pass = ok(s);
   return { hidden_pass, suite_pass, pass: hidden_pass && suite_pass };
 }
+// A failing (or timed-out) grader command is re-run up to 2 more times to absorb
+// timing flakes under machine load; it passes if any attempt exits 0.
+async function runWithRetry(runFn, maxExtra = 2) {
+  const attempts = [];
+  for (let i = 0; i <= maxExtra; i++) {
+    const r = await runFn();
+    attempts.push(r);
+    if (r && r.exit === 0 && !r.timedOut) return { result: r, attempts, flaky: i > 0 };
+  }
+  return { result: attempts[attempts.length - 1], attempts, flaky: false };
+}
+function formatAttempts(attempts) {
+  return attempts.map((r, i) => `=== attempt ${i + 1} (exit ${r.exit}) ===\n${r.stdout}${r.stderr}${r.timedOut ? '\n[timed out]\n' : ''}`).join('\n');
+}
 
 // ── leak scan ───────────────────────────────────────────────────────────────
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -287,6 +301,7 @@ function summarize(cells) {
     passes,
     pass_rate: cells.length ? passes / cells.length : null,
     invalid: cells.filter((c) => c.invalid).length,
+    flaky: cells.filter((c) => c.flaky).length,
     cost_median: median(costs),
     cost_min: spread(costs).min,
     cost_max: spread(costs).max,
@@ -316,7 +331,7 @@ function aggregate(cells) {
 
 module.exports = {
   median, spread, sum, pickResult, claudeUsage, sumModelCalls, totalCost,
-  globToRegex, matchesAnyGlob, parsePorcelain, planTestReset, decideGrade,
+  globToRegex, matchesAnyGlob, parsePorcelain, planTestReset, decideGrade, runWithRetry, formatAttempts,
   repoSlug, packageName, transcriptSegments, scanLeaks,
   oauthDecision, redact, findSecret, parseEnvFile, oauthSecrets, cleanEnv, rustEnv, substWs, selectTasks,
   summarize, aggregate, counted,

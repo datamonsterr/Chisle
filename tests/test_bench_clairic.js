@@ -36,6 +36,32 @@ test('decideGrade: pass needs hidden AND suite, timeouts never pass', () => {
   assert.equal(L.decideGrade(null, ok).pass, false);
 });
 
+test('runWithRetry: retries a failing command up to 2 more times', async () => {
+  const seq = (...rs) => { let i = 0; return async () => rs[i++]; };
+  const f = { exit: 1 }, ok = { exit: 0 }, to = { exit: 143, timedOut: true };
+  let r = await L.runWithRetry(seq(ok));
+  assert.deepEqual([r.attempts.length, r.flaky, L.decideGrade(r.result, ok).hidden_pass], [1, false, true]);
+  r = await L.runWithRetry(seq(f, ok));
+  assert.deepEqual([r.attempts.length, r.flaky, r.result.exit], [2, true, 0]);
+  r = await L.runWithRetry(seq(to, f, ok));
+  assert.deepEqual([r.attempts.length, r.flaky], [3, true]);
+  r = await L.runWithRetry(seq(f, f, f, ok));
+  assert.deepEqual([r.attempts.length, r.flaky, L.decideGrade(r.result, ok).hidden_pass], [3, false, false]);
+  r = await L.runWithRetry(seq(f, to, f));
+  assert.equal(r.flaky, false);
+});
+
+test('formatAttempts separates attempts with headers', () => {
+  const t = L.formatAttempts([{ exit: 1, stdout: 'a', stderr: 'e', timedOut: false }, { exit: 0, stdout: 'b', stderr: '', timedOut: false }]);
+  assert.match(t, /=== attempt 1 \(exit 1\) ===\nae/);
+  assert.match(t, /=== attempt 2 \(exit 0\) ===\nb/);
+});
+
+test('aggregate counts flaky cells', () => {
+  const { arms } = L.aggregate([{ arm: 'A', task: 't', pass: true, flaky: true, cost_total_usd: 1 }, { arm: 'A', task: 't', pass: true, cost_total_usd: 1 }]);
+  assert.equal(arms.A.flaky, 1);
+});
+
 test('globs: ** , *, basename-only patterns, braces', () => {
   const g = ['tests/**', '*.spec.ts', 'src/{a,b}/x_test.go'];
   assert.ok(L.matchesAnyGlob('tests/unit/a.py', g));
