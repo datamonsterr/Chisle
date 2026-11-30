@@ -76,7 +76,8 @@ function config(env = process.env) {
     clairicModel: modelName(env.CHISLE_CLAIRIC_MODEL, 'clairic'),
     clefModel: modelName(env.CHISLE_CLEF_MODEL, 'clef'),
     timeoutMs: num(env.CHISLE_MODEL_TIMEOUT_MS, 12000, { min: 1 }),
-    minChars: num(env.CHISLE_MODEL_MIN_CHARS, 6000),
+    minChars: num(env.CHISLE_MODEL_MIN_CHARS, 2500),
+    clairicMinChars: num(env.CHISLE_CLAIRIC_MIN_CHARS, 12000),
     minConf: num(env.CHISLE_CLAIRIC_MIN_CONF, 0.3, { max: 1 }),
     maxPNull: num(env.CHISLE_CLAIRIC_MAX_PNULL, 0.5, { max: 1 }),
     keepP: num(env.CHISLE_CLEF_KEEP_P, 0.35, { max: 1 }),
@@ -383,7 +384,7 @@ async function selectForTask({ filtered, ruleOut, toolName, command, context, sp
     if (!cfg || !cfg.enabled || typeof filtered !== 'string' || typeof ruleOut !== 'string') return null;
     if (filtered.length <= cfg.minChars) return null;
     const lines = filtered.split('\n');
-    const huge = filtered.length > CLAIRIC_MAX_CHARS;
+    const skipClairic = filtered.length > CLAIRIC_MAX_CHARS || filtered.length < cfg.clairicMinChars;
     let blocks = splitBlocks(lines);
     if (blocks.length > MAX_BLOCKS) blocks = blocks.slice(0, MAX_BLOCKS);
     const header = contextHeader(context, toolName, command);
@@ -404,7 +405,7 @@ async function selectForTask({ filtered, ruleOut, toolName, command, context, sp
 
     const [clef, clairic] = await Promise.all([
       runModel(cfg.clefModel, { state: clefState, questions }, cfg, 'select-clef'),
-      huge ? Promise.resolve(null) : runModel(cfg.clairicModel, { state: filtered, fields }, cfg, 'select-clairic'),
+      skipClairic ? Promise.resolve(null) : runModel(cfg.clairicModel, { state: filtered, fields }, cfg, 'select-clairic'),
     ]);
 
     const keep = new Set();
