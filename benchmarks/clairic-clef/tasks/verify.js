@@ -16,12 +16,23 @@ const taskDir = path.join(__dirname, id);
 const t = JSON.parse(fs.readFileSync(path.join(taskDir, 'task.json'), 'utf8'));
 const tpl = path.join(CACHE, 'templates', id);
 const work = path.join(CACHE, 'verify', id);
+const { rustEnv } = require('../lib.js');
+// cell-identical env: fresh HOME, XDG dirs under it, fresh CARGO_HOME, task env, PATH unchanged, no CLAUDE_*/CHISLE_*
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-home-'));
+const cellEnv = () => {
+  const e = { ...process.env };
+  for (const k of Object.keys(e)) if (/^(CLAUDE|CHISLE)_/.test(k)) delete e[k];
+  for (const d of ['.config', '.cache', '.local/share', '.local/state']) fs.mkdirSync(path.join(home, d), { recursive: true });
+  Object.assign(e, { HOME: home, XDG_CONFIG_HOME: home + '/.config', XDG_CACHE_HOME: home + '/.cache', XDG_DATA_HOME: home + '/.local/share', XDG_STATE_HOME: home + '/.local/state' });
+  Object.assign(e, rustEnv(process.env, os.homedir(), fs.existsSync(path.join(os.homedir(), '.rustup')), home));
+  return { ...e, ...t.env };
+};
 fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(path.dirname(work), { recursive: true });
 execFileSync('cp', ['-a', tpl, work]);
 const sh = (cmd) => {
   const t0 = Date.now();
-  const r = spawnSync('bash', ['-c', cmd], { cwd: work, env: { ...process.env, ...t.env }, encoding: 'utf8', maxBuffer: 1 << 29 });
+  const r = spawnSync('bash', ['-c', cmd], { cwd: work, env: cellEnv(), encoding: 'utf8', maxBuffer: 1 << 29 });
   const out = (r.stdout || '') + (r.stderr || '');
   return { code: r.status, secs: ((Date.now() - t0) / 1000).toFixed(1), tail: out.trim().split('\n').slice(-4).join(' | ').slice(0, 300), out };
 };
@@ -51,4 +62,5 @@ for (let i = 1; i <= rounds; i++) {
   reset();
 }
 console.log(bad ? `RESULT: ${bad} check(s) failed` : 'RESULT: all checks passed');
+fs.rmSync(home, { recursive: true, force: true });
 process.exit(bad ? 1 : 0);
