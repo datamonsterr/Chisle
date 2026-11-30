@@ -1,0 +1,11 @@
+{"type":"summary","summary":"x"}
+{"type":"user","isMeta":true,"message":{"role":"user","content":"meta caveat text"}}
+{"type":"user","message":{"role":"user","content":"<command-name>/clear</command-name>"}}
+{"type":"user","message":{"role":"user","content":"<local-command-stdout>ok</local-command-stdout>"}}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Fix the date parser so leap days work."}]}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"thinking","thinking":"Look at parse() first."},{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"file list"}]}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"I will read src/date.js."}]}}
+{"type":"user","message":{"role":"user","content":"Also keep the old API working."}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Running the tests now."},{"type":"thinking","thinking":"Feb 29 is the failing case."}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t2","content":"fail"}]}}

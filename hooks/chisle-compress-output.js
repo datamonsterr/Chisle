@@ -798,4 +798,6 @@ module.exports = {
   // experimental.chat.messages.transform):
   opencodeToolAllowed, compressForOpencode, SAFE_TOOLS_OPENCODE, UNSAFE_TOOLS_OPENCODE,
   boundForOpencode, recordSavings,
+  // Shared with the optional model layer (hooks/chisle-model.js):
+  SALVAGE_RE, secureDirectory, safeAtomicWrite, safeReadText,
 };
