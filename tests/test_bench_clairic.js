@@ -186,6 +186,18 @@ test('oauthSecrets and parseEnvFile extract values without exposing structure', 
   assert.deepEqual(L.parseEnvFile('# c\nCLOUDFLARE_ACCOUNT_ID=abc123\nexport CLOUDFLARE_API_TOKEN="tok en"\n'), { CLOUDFLARE_ACCOUNT_ID: 'abc123', CLOUDFLARE_API_TOKEN: 'tok en' });
 });
 
+test('oauthDecision: refuse when expiry is within timeout + 15 minutes', () => {
+  const now = 1_000_000_000_000, min = 60000;
+  assert.equal(L.oauthDecision(now + 36 * min, now, 20).ok, true);
+  assert.equal(L.oauthDecision(now + 35 * min, now, 20).ok, true);
+  const soon = L.oauthDecision(now + 34 * min, now, 20);
+  assert.equal(soon.ok, false);
+  assert.match(soon.reason, /OAuth access token expires soon; refresh it by running any `claude -p hi` with your normal config, then rerun/);
+  assert.equal(L.oauthDecision(now - min, now, 5).ok, false);
+  assert.equal(L.oauthDecision(undefined, now, 5).ok, false);
+  assert.equal(L.oauthDecision('x', now, 5).ok, false);
+});
+
 // ── env / task selection ─────────────────────────────────────────────────────
 test('cleanEnv drops CLAUDE_/CHISLE_/CLOUDFLARE_/ANTHROPIC_/XDG_ and applies overrides', () => {
   const e = L.cleanEnv({ PATH: '/bin', CLAUDE_CONFIG_DIR: 'x', CHISLE_MODEL_LAYER: 'on', CLOUDFLARE_API_TOKEN: 't', ANTHROPIC_API_KEY: 'k', XDG_CONFIG_HOME: '/h', CLAUDECODE: '1', LANG: 'C' }, { HOME: '/fresh' });

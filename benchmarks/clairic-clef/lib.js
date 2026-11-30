@@ -233,6 +233,17 @@ function oauthSecrets(creds) {
   return out;
 }
 
+// ── OAuth expiry ────────────────────────────────────────────────────────────
+// A copied credentials file must never need a refresh inside a cell: rotating
+// the refresh token in a copy could invalidate the user's real login.
+const OAUTH_MSG = 'OAuth access token expires soon; refresh it by running any `claude -p hi` with your normal config, then rerun';
+function oauthDecision(expiresAtMs, nowMs, timeoutMin) {
+  const need = Number(timeoutMin) + 15;
+  if (typeof expiresAtMs !== 'number' || !Number.isFinite(expiresAtMs)) return { ok: false, minutesLeft: null, reason: 'credentials have no claudeAiOauth.expiresAt; ' + OAUTH_MSG };
+  const minutesLeft = (expiresAtMs - nowMs) / 60000;
+  return minutesLeft >= need ? { ok: true, minutesLeft } : { ok: false, minutesLeft, reason: OAUTH_MSG };
+}
+
 // ── env ─────────────────────────────────────────────────────────────────────
 const SCRUB = /^(CLAUDE_|CLAUDECODE$|CHISLE_|CLOUDFLARE_|ANTHROPIC_|XDG_|ORCA_)/;
 function cleanEnv(parent, overrides) {
@@ -298,6 +309,6 @@ module.exports = {
   median, spread, sum, pickResult, claudeUsage, sumModelCalls, totalCost,
   globToRegex, matchesAnyGlob, parsePorcelain, planTestReset, decideGrade,
   repoSlug, packageName, transcriptSegments, scanLeaks,
-  redact, findSecret, parseEnvFile, oauthSecrets, cleanEnv, substWs, selectTasks,
+  oauthDecision, redact, findSecret, parseEnvFile, oauthSecrets, cleanEnv, substWs, selectTasks,
   summarize, aggregate, counted,
 };

@@ -23,6 +23,7 @@ const ROOT = path.join(HERE, '..', '..');
 const UPSTREAM_TAG = 'v3.14.2';
 const CACHE = process.env.CHISLE_BENCH_CACHE ? path.resolve(process.env.CHISLE_BENCH_CACHE) : path.join(os.homedir(), '.cache', 'chisle-bench');
 const REAL_HOME = os.homedir();
+const MAX_PARALLEL = 3;
 
 // ── args ────────────────────────────────────────────────────────────────────
 function parseArgs(argv) {
@@ -49,6 +50,7 @@ function parseArgs(argv) {
   if (!o.tasks) die('--tasks is required');
   if (!o.out) die('--out is required');
   if (!(o.runs >= 1) || !(o.parallel >= 1)) die('--runs and --parallel must be >= 1');
+  if (o.parallel > MAX_PARALLEL) { console.error(`--parallel capped at ${MAX_PARALLEL}`); o.parallel = MAX_PARALLEL; }
   return o;
 }
 function die(m) { console.error('run.js: ' + m); process.exit(2); }
@@ -61,7 +63,7 @@ function loadTask(tasksDir, id) {
   for (const k of REQUIRED) if (task[k] === undefined) throw new Error(`task ${id}: task.json lacks "${k}"`);
   if (task.id !== id) throw new Error(`task ${id}: task.json id is ${task.id}`);
   for (const f of task.hidden_files || []) if (!fs.existsSync(path.join(dir, 'hidden', f))) throw new Error(`task ${id}: hidden/${f} listed in hidden_files but missing`);
-  return Object.assign({ setup: [], env: {}, leak_patterns: [], hidden_files: [] }, task, { _dir: dir });
+  return Object.assign({ cell_setup: [], env: {}, leak_patterns: [], hidden_files: [] }, task, { _dir: dir });
 }
 function listTaskIds(tasksDir) {
   return fs.readdirSync(tasksDir, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(tasksDir, e.name, 'task.json'))).map((e) => e.name).sort();
@@ -140,6 +142,13 @@ function credentialsPath() {
   if (!f) throw new Error('no Claude OAuth credentials: looked in $CLAUDE_CONFIG_DIR and ~/.claude/.credentials.json');
   return f;
 }
+// Re-read each time: the user's main session may have refreshed the file.
+function checkOauth(timeoutMin) {
+  let exp;
+  try { exp = JSON.parse(fs.readFileSync(credentialsPath(), 'utf8')).claudeAiOauth.expiresAt; } catch (_) {}
+  const d = L.oauthDecision(exp, Date.now(), timeoutMin);
+  if (!d.ok) { const e = new Error(d.reason); e.fatal = true; throw e; }
+}
 function cloudflareEnvPath() { return path.join(REAL_HOME, '.config', 'chisle', 'cloudflare.env'); }
 function collectSecrets() {
   const secrets = [];
@@ -208,7 +217,8 @@ async function runCell(cell, ctx) {
 
   const put = (file, content) => fs.writeFileSync(path.join(cellDir, file), L.redact(content, ctx.secrets));
   try {
-    // credentials: only a copy of the OAuth file
+    // credentials: only a copy of the OAuth file, and only if it will not need a refresh
+    checkOauth(task.timeout_min);
     fs.copyFileSync(credentialsPath(), path.join(cfg, '.credentials.json'));
     fs.chmodSync(path.join(cfg, '.credentials.json'), 0o600);
 
@@ -244,15 +254,14 @@ async function runCell(cell, ctx) {
     if (arm !== 'A') installLog = installChisle(ctx.chisle[arm].dir, installEnv, cfg, root);
     if (installLog) put('install.txt', installLog);
 
-    // task setup (dependency install etc.), then hide its output from the diff
-    for (const cmd of task.setup) {
+    // Template files (deps, venvs) are not the agent's work: hide whatever is untracked now
+    // from agent.diff and the test-reset plan. Per-cell commands run first, so their output is hidden too.
+    for (const cmd of task.cell_setup) {
       const r = await runProc(L.substWs(cmd, ws), [], { cwd: ws, env, timeoutMs: 15 * 60 * 1000, shell: true });
-      if (r.exit !== 0) { put('setup-failed.txt', r.stdout + r.stderr); throw new Error(`setup failed: ${cmd}`); }
+      if (r.exit !== 0) { put('setup-failed.txt', r.stdout + r.stderr); throw new Error(`cell_setup failed: ${cmd}`); }
     }
-    if (task.setup.length) {
-      const untracked = git(ws, 'ls-files', '-o', '--exclude-standard').stdout.split('\n').filter(Boolean);
-      fs.appendFileSync(path.join(ws, '.git', 'info', 'exclude'), untracked.map((f) => '/' + f).join('\n') + '\n');
-    }
+    const untracked = git(ws, 'ls-files', '-o', '--exclude-standard').stdout.split('\n').filter(Boolean);
+    if (untracked.length) fs.appendFileSync(path.join(ws, '.git', 'info', 'exclude'), untracked.map((f) => '/' + f).join('\n') + '\n');
 
     // the agent
     const t0 = Date.now();
@@ -336,6 +345,7 @@ async function main() {
   const chisle = {};
   if (opts.arm === 'B') chisle.B = { dir: ensureUpstream(), sha: UPSTREAM_TAG };
   if (opts.arm === 'C') chisle.C = ensureFork(opts.chisleSrc);
+  try { checkOauth(Math.max(...tasks.map((t) => t.timeout_min))); } catch (e) { console.error(`run.js: ${e.message}`); process.exit(1); }
   const secrets = collectSecrets();
   fs.mkdirSync(opts.out, { recursive: true });
   const ctx = { opts, chisle, secrets, frozen: fz.ok ? fz.hash : false };
@@ -357,6 +367,7 @@ async function main() {
       } catch (e) {
         failed++;
         console.error(`${tag} ERROR ${e.message}`);
+        if (e.fatal) queue.length = 0;
       }
     }
   }));
