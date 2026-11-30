@@ -154,6 +154,13 @@ function hook(input) {
   }
 
   if (payload.tool_name !== 'Bash') return;
+  // Best effort, before any decision to rewrite: the runner reads this later.
+  try {
+    const M = require('./chisle-model');
+    if (M.config().enabled) {
+      M.recordContext(require('./chisle-config').getClaudeDir(), { sessionId: payload.session_id, transcriptPath: payload.transcript_path });
+    }
+  } catch (_) {}
   if (payload.permission_mode !== 'bypassPermissions' && env.CHISLE_COMPRESS_WRAP !== '1') return;
   const { getClaudeDir, readFlag } = require('./chisle-config');
   const mode = readFlag(path.join(getClaudeDir(), '.chisle-active'));
@@ -185,27 +192,40 @@ function run(argv, stateDirOverride) {
     process.stderr.write(`${argv[0]}: ${e.code === 'ENOENT' ? 'command not found' : e.message}\n`);
     process.exitCode = e.code === 'ENOENT' ? 127 : 126;
   });
-  child.on('close', (code, signal) => {
+  child.on('close', async (code, signal) => {
     if (failed) return;
+    process.exitCode = code != null ? code : 128 + (os.constants.signals[signal] || 0);
     const raw = merged ? [Buffer.concat(out), Buffer.alloc(0)] : [Buffer.concat(out), Buffer.concat(err)];
     let res = raw;
     try {
-      const { transform, limitsFor, recordSavings } = require('./chisle-compress-output');
+      const C = require('./chisle-compress-output');
       const { getClaudeDir } = require('./chisle-config');
       const stateDir = stateDirOverride || process.env.CHISLE_STATE_DIR || getClaudeDir();
       let saved = 0;
-      res = raw.map((buf) => {
+      const filtered = [];
+      res = raw.map((buf, i) => {
         const text = buf.toString('utf8');
-        const t = text && transform(text, limitsFor(), 'Bash', stateDir, command);
+        const parts = {};
+        const t = text && C.transform(text, C.limitsFor(), 'Bash', stateDir, command, parts);
+        filtered[i] = parts.filtered != null ? parts.filtered : text;
         if (t == null) return buf;
         saved += text.length - t.length;
         return t.endsWith('\n') || !text.endsWith('\n') ? t : t + '\n';
       });
-      if (saved > 0) recordSavings(saved, stateDir);
+      // Optional model layer on the combined output; any failure keeps `res`.
+      const picked = await C.selectWithModel({
+        original: raw.map(b => b.toString('utf8')).join(''), filtered: filtered.join(''),
+        ruleOut: res.map(b => b.toString('utf8')).join(''), toolName: 'Bash', command, stateDir,
+      });
+      if (picked != null) {
+        const text = raw.map(b => b.toString('utf8')).join('');
+        res = [Buffer.from(picked.endsWith('\n') || !text.endsWith('\n') ? picked : picked + '\n'), Buffer.alloc(0)];
+        saved = text.length - res[0].length;
+      }
+      if (saved > 0) C.recordSavings(saved, stateDir);
     } catch (_) { res = raw; } // filtering must never eat output
     process.stdout.write(res[0]);
     process.stderr.write(res[1]);
-    process.exitCode = code != null ? code : 128 + (os.constants.signals[signal] || 0);
   });
 }
 

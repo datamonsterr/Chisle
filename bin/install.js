@@ -327,6 +327,7 @@ function installClaudeHooks(ctx) {
   const settingsPath = path.join(cfg, 'settings.json');
   const HOOK_FILES = ['package.json', 'chisle-config.js', 'chisle-activate.js',
                       'chisle-mode.js', 'chisle-mode-tracker.js', 'chisle-compress-output.js', 'chisle-command-filters.js',
+                      'chisle-model.js', 'chisle-ask.js',
                       'chisle-run.js', 'chisle-statusline.sh', 'chisle-statusline.ps1'];
 
   if (opts.dryRun) {
@@ -363,7 +364,7 @@ function installClaudeHooks(ctx) {
       { command: `"${node}" "${runner}"`, marker: 'chisle-run', timeout: 5, matcher: 'Bash' });
   }
   SETTINGS.addCommandHook(settings, 'PostToolUse',
-    { command: `"${node}" "${compress}"`, marker: 'chisle-compress-output', timeout: 10,
+    { command: `"${node}" "${compress}"`, marker: 'chisle-compress-output', timeout: 30,
       matcher: 'Bash|Agent|WebFetch|WebSearch|Grep|Glob|mcp__.*', statusMessage: 'Compressing tool output...' });
 
   const psHost = IS_WIN && hasCmd('pwsh') ? 'pwsh' : (IS_WIN ? 'powershell' : null);
@@ -562,6 +563,7 @@ function copyOpencodePlugin(root, major) {
     ['hooks/chisle-compress-output.js', path.join(hooksDir, 'chisle-compress-output.js')],
     ['hooks/chisle-command-filters.js', path.join(hooksDir, 'chisle-command-filters.js')],
     ['hooks/chisle-config.js', path.join(hooksDir, 'chisle-config.js')],
+    ['hooks/chisle-model.js', path.join(hooksDir, 'chisle-model.js')],
   ];
   fs.mkdirSync(hooksDir, { recursive: true });
   var n = 0;
@@ -650,7 +652,7 @@ function installCopilotCli(ctx) {
   try {
     const st = writeFencedRuleset(rules, opts, note);
     fs.mkdirSync(hooksDir, { recursive: true });
-    for (const f of ['chisle-compress-output.js', 'chisle-command-filters.js', 'chisle-config.js']) {
+    for (const f of ['chisle-compress-output.js', 'chisle-command-filters.js', 'chisle-config.js', 'chisle-model.js']) {
       fs.copyFileSync(path.join(REPO_ROOT, 'hooks', f), path.join(hooksDir, f));
     }
     fs.writeFileSync(path.join(hooksDir, 'package.json'), '{ "type": "commonjs" }\n');
@@ -746,7 +748,7 @@ function installAntigravity(ctx, prov) {
 
     if (!IS_WIN) {
       fs.mkdirSync(hooksDir, { recursive: true });
-      for (const f of ['chisle-run.js', 'chisle-compress-output.js', 'chisle-command-filters.js', 'chisle-config.js']) {
+      for (const f of ['chisle-run.js', 'chisle-compress-output.js', 'chisle-command-filters.js', 'chisle-config.js', 'chisle-model.js', 'chisle-ask.js']) {
         fs.copyFileSync(path.join(REPO_ROOT, 'hooks', f), path.join(hooksDir, f));
       }
       fs.writeFileSync(path.join(hooksDir, 'package.json'), '{ "type": "commonjs" }\n');

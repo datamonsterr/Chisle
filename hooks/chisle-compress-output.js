@@ -662,13 +662,16 @@ function commandOf(args) {
   return args && typeof args.command === 'string' ? args.command : null;
 }
 
-function transform(text, limits, toolName, stateDir, command) {
+// `parts` (optional out-param): receives the intermediate text before elision
+// (command filter + scrub), which the model layer reads instead of the elided view.
+function transform(text, limits, toolName, stateDir, command, parts) {
   if (!text) return null;
   let t = commandFilter(command, text) || text;
   if (t === text && text.length <= SCRUB_MIN) return null;
   // A command filter's win counts at any size; MIN_WIN gates the generic tiers.
   const filtered = t.length < text.length;
   if (t.length > SCRUB_MIN && process.env.CHISLE_COMPRESS_SCRUB !== '0') t = scrub(t);
+  if (parts) parts.filtered = t;
   if (t.length > limits.maxChars) {
     const elided = compress(t, limits, toolName ? spill(text, toolName, stateDir) : null);
     if (elided != null) t = elided;
@@ -714,7 +717,11 @@ function rebuildResponse(response, updated) {
 // 'on' — Copilot has no /chisle toggle to read a flag file for — so this
 // function's Copilot branch below never actually sees 'off' in practice, but
 // still honors it if a future caller passes it explicitly.
-function processPayload(payload, mode) {
+function processPayload(payload, mode) { return pipeline(payload, mode, null); }
+
+// `parts` (optional out-param) records what processPayloadAsync needs: whether
+// the result is a dedup marker, and the original/filtered text for the model layer.
+function pipeline(payload, mode, parts) {
   if (!payload || typeof payload !== 'object') return null;
   if (!mode || mode === 'off') return null;
   if (process.env.CHISLE_COMPRESS === '0') return null;
@@ -726,7 +733,7 @@ function processPayload(payload, mode) {
     if (!text) return null;
     const stateDir = getCopilotDir();
     const dup = dedupCheck(toolName, text, payload.sessionId, null, stateDir);
-    if (dup != null && dup.length < text.length) return dup;
+    if (dup != null && dup.length < text.length) { if (parts) parts.dup = true; return dup; }
     return transform(text, limitsFor(), toolName, stateDir, commandOf(payload.toolArgs));
   }
 
@@ -734,14 +741,64 @@ function processPayload(payload, mode) {
   const text = extractText(payload.tool_response != null ? payload.tool_response : payload.tool_output);
   if (!text) return null;
   const dup = dedupCheck(payload.tool_name, text, payload.session_id, payload.tool_use_id, getClaudeDir());
-  if (dup != null && dup.length < text.length) return dup;
-  return transform(text, limitsFor(), payload.tool_name, getClaudeDir(), commandOf(payload.tool_input));
+  if (dup != null && dup.length < text.length) { if (parts) parts.dup = true; return dup; }
+  const command = commandOf(payload.tool_input);
+  if (parts) { parts.text = text; parts.toolName = payload.tool_name; parts.command = command; }
+  return transform(text, limitsFor(), payload.tool_name, getClaudeDir(), command, parts);
+}
+
+// Same as processPayload, then (optional model layer, Claude/Pi-shaped payloads
+// only) lets the models pick what the agent needs from the filtered output.
+// Any failure, or the layer being off, returns exactly what processPayload returns.
+async function processPayloadAsync(payload, mode) {
+  const parts = {};
+  const ruleOut = pipeline(payload, mode, parts);
+  if (parts.dup || typeof parts.text !== 'string' || typeof parts.filtered !== 'string') return ruleOut;
+  const picked = await selectWithModel({
+    original: parts.text, filtered: parts.filtered, ruleOut, toolName: parts.toolName, command: parts.command,
+    stateDir: getClaudeDir(), transcriptPath: payload.transcript_path,
+  });
+  return picked == null ? ruleOut : picked;
+}
+
+// Optional dependency: install layouts that predate the model layer lack the
+// file, and every caller treats a throw as "layer off". The path is built at
+// run time so a missing file is never a static, load-time requirement.
+function loadModel() { return require(path.join(__dirname, 'chisle-model')); }
+
+// The model layer's pick for one tool output, or null (layer off, output small,
+// any failure) meaning "keep ruleOut". Spills `original` like the rules do.
+async function selectWithModel({ original, filtered, ruleOut, toolName, command, stateDir, transcriptPath }) {
+  try {
+    const M = loadModel();
+    const cfg = M.config();
+    if (!cfg.enabled || filtered.length <= cfg.minChars) return null;
+    const spillPath = spill(original, toolName, stateDir);
+    const ask = path.join(__dirname, 'chisle-ask.js');
+    const askCmd = spillPath && fs.existsSync(ask) ? `node "${ask}" "${spillPath}" "<question>"` : null;
+    const picked = await M.selectForTask({
+      filtered, ruleOut: ruleOut == null ? original : ruleOut, toolName, command,
+      context: M.readContext({ transcriptPath, stateDir }),
+      spillPath, cfg, askCmd,
+    });
+    return typeof picked === 'string' ? picked : null;
+  } catch (e) { return null; }
+}
+
+// Best effort: lets processes that get no transcript (chisle-run runner, MCP
+// proxy) read the agent's current task. Off unless the model layer is enabled.
+function noteContext(payload) {
+  try {
+    if (!payload || !payload.transcript_path) return;
+    const M = loadModel();
+    if (M.config().enabled) M.recordContext(getClaudeDir(), { sessionId: payload.session_id, transcriptPath: payload.transcript_path });
+  } catch (e) {}
 }
 
 function main() {
   let input = '';
   process.stdin.on('data', chunk => { input += chunk; });
-  process.stdin.on('end', () => {
+  process.stdin.on('end', async () => {
     try {
       const payload = JSON.parse(input.replace(/^﻿/, ''));
       const copilot = isCopilotPayload(payload);
@@ -753,7 +810,8 @@ function main() {
       // real flag file exactly as before.
       const mode = copilot ? getDefaultMode() : readFlag(path.join(getClaudeDir(), '.chisle-active'));
 
-      const updated = processPayload(payload, mode);
+      if (!copilot && mode && mode !== 'off') noteContext(payload);
+      const updated = copilot ? processPayload(payload, mode) : await processPayloadAsync(payload, mode);
       if (updated == null) return;
 
       if (copilot) {
@@ -790,7 +848,7 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
-  extractText, rebuildResponse, scrub, compress, transform, limitsFor, toolAllowed, processPayload, commandOf,
+  extractText, rebuildResponse, scrub, compress, transform, limitsFor, toolAllowed, processPayload, processPayloadAsync, selectWithModel, commandOf,
   duplicateMarker, THRESHOLDS, SAFE_TOOLS, NEVER_COMPRESS,
   // Copilot-specific additions (see PR description for rationale):
   isCopilotPayload, copilotToolAllowed, SAFE_TOOLS_COPILOT, NEVER_COMPRESS_COPILOT,

@@ -72,6 +72,12 @@ process.stdin.on('end', () => {
     const prompt = (data.prompt || '').trim();
     const request = requestedMode(prompt);
 
+    // Optional model layer: remember the task for processes that get no transcript.
+    try {
+      const M = require('./chisle-model');
+      if (M.config().enabled) M.recordContext(claudeDir, { sessionId: data.session_id, transcriptPath: data.transcript_path, prompt });
+    } catch (e) {}
+
     if (request === 'off') {
       try { fs.unlinkSync(flagPath); } catch (e) {}
     } else if (request === 'on') {

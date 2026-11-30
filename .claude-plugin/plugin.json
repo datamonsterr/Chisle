@@ -57,7 +57,7 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/chisle-compress-output.js\"; exit 0",
             "commandWindows": "if (Get-Command node -ErrorAction SilentlyContinue) { node \"$env:CLAUDE_PLUGIN_ROOT\\hooks\\chisle-compress-output.js\" }",
-            "timeout": 10,
+            "timeout": 30,
             "statusMessage": "Compressing tool output..."
           }
         ]

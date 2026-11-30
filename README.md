@@ -216,6 +216,8 @@ irm https://raw.githubusercontent.com/JayPokale/Chisle/main/install.ps1 | iex
 
 Per-agent setup, upgrading and config: [docs/usage.md](docs/usage.md).
 
+**Model layer (optional).** With Cloudflare credentials (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, or `<configDir>/cloudflare.env`), oversized tool output is trimmed to what the current task needs by two small hosted models, and every failure falls back to the normal rules. Off by default; `CHISLE_MODEL_LAYER=off` forces it off. Details and settings: [docs/model-layer.md](docs/model-layer.md).
+
 </details>
 
 <p align="center"><img src="assets/readme/line.svg" width="100%" height="4" alt=""></p>

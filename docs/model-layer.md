@@ -91,6 +91,24 @@ The models need the task. `state` for Clef and `instructions` context for Clairi
    than 2 h).
 3. Always: tool name and command/arguments.
 
+## Hook wiring
+
+- `chisle-compress-output.js`: `main()` runs `processPayloadAsync` (Claude/Pi payloads; Copilot and
+  OpenCode stay on the sync rules). It spills the original, calls `selectForTask` on the
+  pre-elision text, and falls back to `processPayload`'s result. It also records context, only
+  when the layer is enabled, so a disabled layer writes no extra state.
+- `chisle-run.js`: the PreToolUse branch records context; the runner (`-- cmd`) runs the same
+  selection on stdout+stderr combined. A selection goes to stdout with stderr empty; the exit
+  code never changes.
+- `chisle-mode-tracker.js` records context with the prompt; its output is unchanged.
+- `chisle-ask.js <file> <question...>`: the command named in the trailer. Exit 0 with numbered
+  lines, or exit 1 with the reason and a grep hint. Only regular files.
+- Timeouts: the PostToolUse compress hook is 30 s (two parallel calls of up to
+  `CHISLE_MODEL_TIMEOUT_MS`); the Bash PreToolUse hook stays 5 s (the runner runs inside the Bash call).
+- Installed copies (Claude standalone, Antigravity, Copilot, OpenCode) include `chisle-model.js`;
+  Claude standalone and Antigravity also include `chisle-ask.js`. The model is `require`d lazily,
+  so a layout without it behaves as the layer being off.
+
 ## Clef tool selection (MCP proxy)
 
 When the layer is on and a server's `tools/list` has more than `CHISLE_TOOLS_PRUNE_MIN` tools,
