@@ -116,7 +116,12 @@ the proxy asks Clef one `noul` per tool ("needed for this task?") with the task 
 state, and lists only tools with P ≥ `CHISLE_TOOLS_KEEP_P` plus an added `chisle_all_tools`
 tool. Calling `chisle_all_tools` (or any hidden tool by name) restores the full list and sends
 `notifications/tools/list_changed`. No context, any Clef failure, or a hidden tool called by
-name → full list. The proxy also adds `chisle_ask` (re-query a spill file).
+name → full list. The proxy also adds `chisle_ask` (re-query a spill file; it only reads files
+under the spill dir). Paginated lists are never pruned (the last page still gains `chisle_ask`).
+With the layer on, `initialize` advertises `tools.listChanged`, and the next `tools/call` after
+the stored task context is updated sends one `notifications/tools/list_changed` so the host
+re-lists. Large `tools/call` results go through `selectForTask`; server→host lines are held in
+order while a model call is pending.
 
 Claude Code's built-in tool schemas cannot be changed from a hook, so in Claude Code Clef is
 used for the compress/pass-through decision only.

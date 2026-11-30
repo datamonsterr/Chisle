@@ -23,7 +23,7 @@ const { getConfigDir } = require('../../hooks/chisle-config');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const PROXY_FILE = 'chisle-mcp-proxy.js';
-const PROXY_SOURCES = ['chisle-mcp-proxy.js', 'chisle-compress-output.js', 'chisle-command-filters.js', 'chisle-config.js'];
+const PROXY_SOURCES = ['chisle-mcp-proxy.js', 'chisle-compress-output.js', 'chisle-command-filters.js', 'chisle-config.js', 'chisle-model.js'];
 
 function home() { return process.env.CHISLE_HOME || os.homedir(); }
 function proxyDir() { return path.join(getConfigDir(), 'mcp-proxy'); }
