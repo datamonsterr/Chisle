@@ -480,7 +480,7 @@ test('selectForTask: garbage Clef answer (missing blocks) counts as Clef failure
 
 test('selectForTask: huge output skips Clairic and truncates blocks for Clef', async () => {
   const big = Array.from({ length: 4000 }, (_, i) => `row ${i} ` + 'x'.repeat(60) + (i === 2000 ? ' FAILMARK' : '')).join('\n');
-  assert.ok(big.length > 150000);
+  assert.ok(big.length > 120000);
   await withStub(defaultHandler(), async ({ cfg, reqs }) => {
     const out = await sel(cfg, { filtered: big });
     assert.equal(reqs.filter(r => r.model === 'clairic').length, 0);
@@ -489,6 +489,45 @@ test('selectForTask: huge output skips Clairic and truncates blocks for Clef', a
     assert.match(clef.body.state, /truncated/i);
     assert.ok(clef.body.state.length < 60 * 2600 + 5000);
     assert.ok(out === null || out.length <= RULE_OUT.length - 64);
+  });
+});
+
+test('selectForTask: Clef state is capped to the per-model budget; blocks are truncated and said so', async () => {
+  // 50 blocks of ~4000 chars: full view is ~200k+, above the 100k clef budget but below the Clairic skip limit
+  const mid = [];
+  for (let b = 0; b < 50; b++) {
+    for (let i = 0; i < 40; i++) mid.push(`blk${b} line ${i} ` + 'y'.repeat(90));
+    mid.push('');
+  }
+  const text = mid.join('\n');
+  assert.ok(text.length > 100000 && text.length < 120000 + 100000);
+  for (const [model, budget] of [['clef', 100000], ['clef-flash', 40000]]) {
+    await withStub((r, json) => json(200, r.model.startsWith('clef') ? clefReply(r.body) : clairicReply(r.body)), async ({ cfg, reqs }) => {
+      await sel(cfg, { filtered: text });
+      const clef = reqs.find(r => r.model === model);
+      assert.ok(clef, 'called ' + model);
+      assert.ok(clef.body.state.length <= budget, `${model} state ${clef.body.state.length} <= ${budget}`);
+      assert.match(clef.body.state, /truncated/i);
+    }, { CHISLE_CLEF_MODEL: model });
+  }
+});
+
+test('selectForTask: Clairic is skipped above 120k chars', async () => {
+  const big = Array.from({ length: 1300 }, (_, i) => `row ${i} ` + 'x'.repeat(100) + (i === 600 ? ' FAILMARK' : '')).join('\n');
+  assert.ok(big.length > 120000 && big.length < 150000);
+  await withStub(defaultHandler(), async ({ cfg, reqs }) => {
+    await sel(cfg, { filtered: big });
+    assert.equal(reqs.filter(r => r.model === 'clairic').length, 0);
+  });
+});
+
+test('selectForTask: Clairic http_413 rejection still yields Clef blocks + must-keep', async () => {
+  await withStub((r, json) => (r.model === 'clairic' ? json(413, { success: false, errors: [{ message: 'too large' }] }) : json(200, clefReply(r.body))), async ({ cfg }) => {
+    const out = await sel(cfg);
+    assert.ok(out, 'output produced');
+    assert.ok(out.includes('FAILMARK'));
+    assert.ok(out.includes('ERRMARK'));
+    assert.ok(!out.includes('SPANMARK'));
   });
 });
 

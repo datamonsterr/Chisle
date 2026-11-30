@@ -775,7 +775,7 @@ async function selectWithModel({ original, filtered, ruleOut, toolName, command,
     if (!cfg.enabled || filtered.length <= cfg.minChars) return null;
     const spillPath = spill(original, toolName, stateDir);
     const ask = path.join(__dirname, 'chisle-ask.js');
-    const askCmd = spillPath && fs.existsSync(ask) ? `node "${ask}" "${spillPath}" "<question>"` : null;
+    const askCmd = spillPath && fs.existsSync(ask) ? `"${process.execPath}" "${ask}" "${spillPath}" "<question>"` : null;
     const picked = await M.selectForTask({
       filtered, ruleOut: ruleOut == null ? original : ruleOut, toolName, command,
       context: M.readContext({ transcriptPath, stateDir }),

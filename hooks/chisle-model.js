@@ -17,8 +17,11 @@ const PRICES = { clairic: 0.24, 'clairic-flash': 0.10, clef: 0.24, 'clef-flash':
 const MIN_WIN = 64;               // output must beat ruleOut by this many chars
 const VERBATIM_P = 0.5;
 const MAX_BLOCKS = 60;
-const CLAIRIC_MAX_CHARS = 150000;
-const CLEF_BLOCK_CHARS = 2500;    // per-block view when the output is huge
+const CLAIRIC_MAX_CHARS = 120000; // logs tokenize at ~2.5 chars/token; Clairic rejects > 65,273 tokens
+// Clef silently truncates `state` past its context (65,536 / 24,576 tokens), so
+// keep the state under a per-model char budget (header included).
+const CLEF_BUDGETS = { clef: 100000, 'clef-flash': 40000 };
+const CLEF_LABEL_OVERHEAD = 40;   // "[bN]\n" + truncation note, per block
 const MUST_KEEP_CAP = 80;
 const TRANSCRIPT_HEAD = 64 * 1024;
 const TRANSCRIPT_TAIL = 256 * 1024;
@@ -351,12 +354,23 @@ function numericAnswers(result, ids) {
   return out;
 }
 
-function blockState(lines, blocks, truncate) {
+function blockState(lines, blocks, cap) {
   return blocks.map((b, i) => {
     let t = lines.slice(b.from, b.to).join('\n');
-    if (truncate && t.length > CLEF_BLOCK_CHARS) t = t.slice(0, CLEF_BLOCK_CHARS) + '\n[... block truncated]';
+    if (cap && t.length > cap) t = t.slice(0, cap) + '\n[... block truncated]';
     return `[b${i}]\n${t}`;
   }).join('\n');
+}
+
+// Labelled block view that fits the Clef model's char budget: full when it
+// fits, else every block cut to floor((budget - head) / blocks) chars.
+// Returns { body, truncated }; `head` is the text that will precede the body.
+function clefBlockView(model, head, lines, blocks) {
+  const budget = CLEF_BUDGETS[model] || CLEF_BUDGETS.clef;
+  const full = blockState(lines, blocks, 0);
+  if (head.length + full.length <= budget) return { body: full, truncated: false };
+  const cap = Math.max(100, Math.floor((budget - head.length) / blocks.length) - CLEF_LABEL_OVERHEAD);
+  return { body: blockState(lines, blocks, cap), truncated: true };
 }
 
 // ── selectForTask ────────────────────────────────────────────────────────────
@@ -376,9 +390,11 @@ async function selectForTask({ filtered, ruleOut, toolName, command, context, sp
 
     const questions = { verbatim: { type: 'noul', instructions: VERBATIM_Q } };
     blocks.forEach((b, i) => { questions['b' + i] = { type: 'noul', instructions: BLOCK_Q }; });
-    const clefState = header + '\n\nThe tool output below is split into labelled blocks [b0], [b1], ... of whole lines. ' +
-      (huge ? 'The output is very long: each block shows only its beginning (truncated).\n' : '') + '\n' +
-      blockState(lines, blocks, huge);
+    const intro = header + '\n\nThe tool output below is split into labelled blocks [b0], [b1], ... of whole lines. ';
+    const NOTE = 'The output is very long: each block shows only its beginning (truncated).\n';
+    let view = clefBlockView(cfg.clefModel, intro + '\n', lines, blocks);
+    if (view.truncated) view = clefBlockView(cfg.clefModel, intro + NOTE + '\n', lines, blocks);
+    const clefState = intro + (view.truncated ? NOTE : '') + '\n' + view.body;
 
     const brief = contextBrief(context);
     const fields = {
@@ -473,7 +489,9 @@ async function ask({ file, question, cfg, context }) {
       const blocks = splitBlocks(allLines);
       const qs = {};
       blocks.forEach((b, i) => { qs['b' + i] = { type: 'noul', instructions: 'Does this block contain information that helps answer this question: ' + question } });
-      const state = (brief ? brief + '\n' : '') + 'Question: ' + question + '\n\nThe file below is split into labelled blocks of whole lines; each block is truncated.\n\n' + blockState(allLines, blocks, true);
+      const head = (brief ? brief + '\n' : '') + 'Question: ' + question + '\n\nThe file below is split into labelled blocks of whole lines';
+      const view = clefBlockView(cfg.clefModel, head + '; each block is truncated.\n\n', allLines, blocks);
+      const state = head + (view.truncated ? '; each block is truncated.' : '.') + '\n\n' + view.body;
       const clef = await runModel(cfg.clefModel, { state, questions: qs }, cfg, 'ask-clef');
       if (!clef.ok) return askFail(clef.reason, file, question);
       const probs = numericAnswers(clef.result, blocks.map((b, i) => 'b' + i));

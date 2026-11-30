@@ -143,10 +143,11 @@ test('async: enabled → model selection with trailer, ask command, spill, error
       assert.ok(out.length < ruleOut.length, 'model output is smaller than the rule output');
       for (const m of ['FAILMARK', 'SPANMARK', 'OUTCOMEMARK', 'ERRMARK']) assert.ok(out.includes(m), m);
       const last = out.split('\n').pop();
-      assert.match(last, /^\[chisle: model layer kept \d+ of \d+ lines for the task\. Full output: .+ \(grep it, do not re-run\)\. Ask for more: node ".+chisle-ask\.js" ".+\.txt" "<question>"\]$/);
+      assert.match(last, /^\[chisle: model layer kept \d+ of \d+ lines for the task\. Full output: .+ \(grep it, do not re-run\)\. Ask for more: ".+" ".+chisle-ask\.js" ".+\.txt" "<question>"\]$/);
       const spillFile = /Full output: (\S+\.txt)/.exec(last)[1];
       assert.equal(fs.readFileSync(spillFile, 'utf8'), BIG, 'spill holds the original');
-      assert.ok(path.isAbsolute(/node "([^"]+chisle-ask\.js)"/.exec(last)[1]));
+      assert.ok(last.includes(`Ask for more: "${process.execPath}" "`), 'ask command uses process.execPath');
+      assert.ok(path.isAbsolute(/chisle-ask\.js/.test(last) && /"([^"]+chisle-ask\.js)"/.exec(last)[1]));
       assert.equal(reqs.length, 2);
       // context came from the transcript
       assert.ok(reqs.find(r => r.model === 'clef').body.state.includes('Fix the date parser'));
