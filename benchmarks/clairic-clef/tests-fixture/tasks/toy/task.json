@@ -1,0 +1,18 @@
+{
+  "id": "toy",
+  "stack": "node",
+  "shape": "bugfix",
+  "repo_url": "https://example.invalid/toy/toy-sum",
+  "base_commit": "toy-base",
+  "fix_commit": "ffffffffffffffffffffffffffffffffffffffff",
+  "history": "squashed",
+  "prompt": "src/sum.js has a bug: sum() ignores the first element of the array. Fix it in src/sum.js. Do not edit or add tests.",
+  "setup": [],
+  "env": {},
+  "suite_cmd": "npm test --silent",
+  "hidden_cmd": "node --test test/hidden.test.js",
+  "hidden_files": ["test/hidden.test.js"],
+  "test_globs": ["test/**"],
+  "leak_patterns": ["return xs\\.reduce"],
+  "timeout_min": 5
+}
