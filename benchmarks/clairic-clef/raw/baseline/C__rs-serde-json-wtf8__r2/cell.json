@@ -1,0 +1,41 @@
+{
+  "arm": "C",
+  "task": "rs-serde-json-wtf8",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "fork_sha": "a1a3539fd9621eb487a60424a5fd5cf4a751c8de",
+  "chisle_version": "3.14.2",
+  "frozen": "19f2c07faaa7959d3680a879312669d85eebbf16",
+  "started": "2026-11-30T20:15:20.300Z",
+  "duration_s": 69.1,
+  "exit_code": 0,
+  "timed_out": false,
+  "is_error": false,
+  "total_cost_usd": 0.18932880000000002,
+  "usage": {
+    "input_tokens": 14,
+    "output_tokens": 3762,
+    "cache_creation_input_tokens": 32399,
+    "cache_read_input_tokens": 220848
+  },
+  "num_turns": 7,
+  "workers_ai": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cost_usd": 0
+  },
+  "cost_total_usd": 0.18932880000000002,
+  "hidden_pass": false,
+  "suite_pass": false,
+  "pass": false,
+  "grade_attempts": {
+    "hidden": 3,
+    "suite": 3
+  },
+  "flaky": false,
+  "invalid": false,
+  "invalid_reasons": [],
+  "tests_reset": [
+    "restored tests/test.rs"
+  ]
+}

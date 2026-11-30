@@ -1,0 +1,134 @@
+diff --git a/src/plugin/updateLocale/index.js b/src/plugin/updateLocale/index.js
+index 7126f7e..7637b6b 100644
+--- a/src/plugin/updateLocale/index.js
++++ b/src/plugin/updateLocale/index.js
+@@ -1,13 +1,32 @@
++const UNSAFE_KEYS = ['__proto__', 'constructor', 'prototype']
++
++const isPlainObject = value => (
++  value !== null && typeof value === 'object' && !Array.isArray(value)
++)
++
++// Merges `source` into `target` recursively. Plain objects are merged key by key,
++// everything else (arrays, primitives, functions, null) replaces the existing value.
++// Plain objects are copied, not referenced, so the caller's config is never shared or mutated.
++const mergeConfig = (target, source) => {
++  Object.keys(source).forEach((key) => {
++    if (UNSAFE_KEYS.includes(key)) return
++    const value = source[key]
++    if (isPlainObject(value)) {
++      const existing = isPlainObject(target[key]) ? target[key] : {}
++      target[key] = mergeConfig(existing, value)
++    } else {
++      target[key] = value
++    }
++  })
++  return target
++}
++
+ export default (option, Dayjs, dayjs) => {
+   dayjs.updateLocale = function (locale, customConfig) {
+     const localeList = dayjs.Ls
+     const localeConfig = localeList[locale]
+     if (!localeConfig) return
+-    const customConfigKeys = customConfig ? Object.keys(customConfig) : []
+-    customConfigKeys.forEach((c) => {
+-      localeConfig[c] = customConfig[c]
+-    })
++    if (customConfig) mergeConfig(localeConfig, customConfig)
+     return localeConfig // eslint-disable-line consistent-return
+   }
+ }
+-
+diff --git a/test/plugin/updateLocale.test.js b/test/plugin/updateLocale.test.js
+index 1fdfe93..bd66d6b 100644
+--- a/test/plugin/updateLocale.test.js
++++ b/test/plugin/updateLocale.test.js
+@@ -80,3 +80,87 @@ describe('Update locale', () => {
+     expect(dayjs('otherString').format()).toBe(moment('otherString').format())
+   })
+ })
++
++describe('Update locale deep merge', () => {
++  const LOCALE_NAME = 'updatelocale-deep-merge'
++  const baseLocale = () => ({
++    name: LOCALE_NAME,
++    months: new Array(12).fill('baseMonth'),
++    formats: {
++      L: 'MM/DD/YYYY',
++      LT: 'h:mm A'
++    },
++    relativeTime: {
++      future: 'in %s',
++      past: '%s ago',
++      s: 'a few seconds',
++      m: 'a minute',
++      mm: '%d minutes'
++    }
++  })
++
++  beforeEach(() => {
++    // Register a private locale (not switched to globally) so 'en' and 'zh-cn' are never touched
++    dayjs.locale(baseLocale(), null, true)
++  })
++
++  it('Partial formats update keeps untouched format keys', () => {
++    dayjs.updateLocale(LOCALE_NAME, { formats: { L: 'DD/MM/YYYY' } })
++    const locale = dayjs.Ls[LOCALE_NAME]
++    expect(locale.formats.L).toEqual('DD/MM/YYYY')
++    expect(locale.formats.LT).toEqual('h:mm A')
++    expect(dayjs().locale(LOCALE_NAME).format('L')).toEqual(dayjs().format('DD/MM/YYYY'))
++  })
++
++  it('Array values are replaced wholesale', () => {
++    const months = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
++    dayjs.updateLocale(LOCALE_NAME, { months })
++    expect(dayjs.Ls[LOCALE_NAME].months).toEqual(months)
++    dayjs.updateLocale(LOCALE_NAME, { months: ['only'] })
++    expect(dayjs.Ls[LOCALE_NAME].months).toEqual(['only'])
++  })
++
++  it('Partial relativeTime merge keeps untouched keys', () => {
++    dayjs.updateLocale(LOCALE_NAME, { relativeTime: { past: '%s atrás' } })
++    const { relativeTime } = dayjs.Ls[LOCALE_NAME]
++    expect(relativeTime.past).toEqual('%s atrás')
++    expect(relativeTime.future).toEqual('in %s')
++    expect(relativeTime.mm).toEqual('%d minutes')
++  })
++
++  it('Replaces an existing non-object value with a nested object', () => {
++    dayjs.updateLocale(LOCALE_NAME, { relativeTime: 'broken' })
++    dayjs.updateLocale(LOCALE_NAME, { relativeTime: { s: 'secs' } })
++    expect(dayjs.Ls[LOCALE_NAME].relativeTime).toEqual({ s: 'secs' })
++  })
++
++  it('Does not mutate or share the passed customConfig objects', () => {
++    const custom = { ordinal: { a: 1 } }
++    const formats = { L: 'YYYY' }
++    const config = { formats, brandNew: custom }
++    dayjs.updateLocale(LOCALE_NAME, config)
++    expect(formats).toEqual({ L: 'YYYY' })
++    expect(custom).toEqual({ ordinal: { a: 1 } })
++    expect(dayjs.Ls[LOCALE_NAME].brandNew).not.toBe(custom)
++    expect(dayjs.Ls[LOCALE_NAME].brandNew).toEqual(custom)
++    dayjs.Ls[LOCALE_NAME].brandNew.ordinal.a = 2
++    expect(custom.ordinal.a).toEqual(1)
++  })
++
++  it('Skips prototype pollution keys at every level', () => {
++    const payload = JSON.parse('{"__proto__":{"polluted":"top"},"formats":{"__proto__":{"polluted":"nested"},"constructor":{"prototype":{"polluted":"ctor"}},"LT":"HH:mm"}}')
++    dayjs.updateLocale(LOCALE_NAME, payload)
++    expect({}.polluted).toBeUndefined()
++    expect(Object.prototype.polluted).toBeUndefined()
++    expect(dayjs.Ls[LOCALE_NAME].polluted).toBeUndefined()
++    expect(dayjs.Ls[LOCALE_NAME].formats.polluted).toBeUndefined()
++    expect(dayjs.Ls[LOCALE_NAME].formats.LT).toEqual('HH:mm')
++    expect(dayjs.Ls[LOCALE_NAME].formats.L).toEqual('MM/DD/YYYY')
++  })
++
++  it('Returns the locale config and ignores unknown locales', () => {
++    const result = dayjs.updateLocale(LOCALE_NAME, { formats: { L: 'X' } })
++    expect(result).toBe(dayjs.Ls[LOCALE_NAME])
++    expect(dayjs.updateLocale('no-such-locale-xyz', { formats: {} })).toBeUndefined()
++  })
++})

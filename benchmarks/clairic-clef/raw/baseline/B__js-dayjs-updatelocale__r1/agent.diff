@@ -1,0 +1,23 @@
+diff --git a/src/plugin/updateLocale/index.js b/src/plugin/updateLocale/index.js
+index 7126f7e..4a1aeff 100644
+--- a/src/plugin/updateLocale/index.js
++++ b/src/plugin/updateLocale/index.js
+@@ -3,10 +3,14 @@ export default (option, Dayjs, dayjs) => {
+     const localeList = dayjs.Ls
+     const localeConfig = localeList[locale]
+     if (!localeConfig) return
+-    const customConfigKeys = customConfig ? Object.keys(customConfig) : []
+-    customConfigKeys.forEach((c) => {
+-      localeConfig[c] = customConfig[c]
+-    })
++    const isObj = v => v && typeof v === 'object' && !Array.isArray(v)
++    const merge = (target, src) => {
++      Object.keys(src).forEach((k) => {
++        if (isObj(src[k]) && isObj(target[k])) merge(target[k], src[k])
++        else target[k] = src[k]
++      })
++    }
++    if (customConfig) merge(localeConfig, customConfig)
+     return localeConfig // eslint-disable-line consistent-return
+   }
+ }
