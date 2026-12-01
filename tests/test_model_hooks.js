@@ -20,7 +20,7 @@ const TOKEN = 'cf-secret-token-ABC123xyz';
 let tmp;
 const saved = {};
 const ENV_KEYS = ['XDG_CONFIG_HOME', 'CLAUDE_CONFIG_DIR', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'CHISLE_MODEL_LAYER',
-  'CHISLE_CF_API_BASE', 'CHISLE_MODEL_LOG', 'CHISLE_MODEL_TIMEOUT_MS', 'CHISLE_MODEL_MIN_CHARS', 'CHISLE_CLAIRIC_MIN_CHARS'];
+  'CHISLE_CF_API_BASE', 'CHISLE_MODEL_LOG', 'CHISLE_MODEL_TIMEOUT_MS', 'CHISLE_MODEL_MIN_CHARS'];
 before(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chisle-mhooks-'));
   for (const k of ENV_KEYS) saved[k] = process.env[k];
@@ -78,7 +78,7 @@ async function withStub(handler, fn) {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const env = {
     CLOUDFLARE_ACCOUNT_ID: 'acct1', CLOUDFLARE_API_TOKEN: TOKEN, CHISLE_CF_API_BASE: 'http://127.0.0.1:' + server.address().port,
-    CHISLE_MODEL_LOG: path.join(tmp, 'calls.jsonl'), CHISLE_MODEL_TIMEOUT_MS: '1500', CHISLE_MODEL_MIN_CHARS: '1000', CHISLE_CLAIRIC_MIN_CHARS: '1000',
+    CHISLE_MODEL_LOG: path.join(tmp, 'calls.jsonl'), CHISLE_MODEL_TIMEOUT_MS: '1500', CHISLE_MODEL_MIN_CHARS: '1000',
   };
   try { return await fn({ env, reqs }); }
   finally { server.closeAllConnections(); await new Promise(r => server.close(r)); }
