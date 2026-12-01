@@ -159,6 +159,22 @@ function transcriptSegments(jsonl) {
   }
   return segs;
 }
+// Any reference to the bench cache dir is a leak (templates, other cells' runs, src, verify,
+// clones, mirrors, regrade, smoke, logs...) except the cell's own root: <base>/runs/<own>[/...].
+function cachePathLeak(text, bases, own) {
+  for (const base of bases) {
+    let i = text.indexOf(base);
+    while (i >= 0) {
+      const after = text.slice(i + base.length, i + base.length + 300);
+      if (!/^[\w-]/.test(after)) { // not part of a longer name such as chisle-bench-x
+        const m = /^\/runs\/([^/\s"'\\]+)/.exec(after);
+        if (!(own && m && m[1] === own)) return base + after.split(/[\s"'\\]/)[0].slice(0, 40);
+      }
+      i = text.indexOf(base, i + base.length);
+    }
+  }
+  return null;
+}
 // ctx: { chisleRoot, templatesDir } -- absolute paths whose use by the agent is a leak.
 function scanLeaks(jsonl, task, ctx = {}) {
   const reasons = [];
@@ -169,7 +185,9 @@ function scanLeaks(jsonl, task, ctx = {}) {
   const repoUrl = String(task.repo_url || '').replace(/\.git$/, '').replace(/\/$/, '');
   const registry = pkg ? [`pypi.org/project/${pkg}`, `npmjs.com/package/${pkg}`, `crates.io/crates/${pkg}`, `pkg.go.dev/${slug || pkg}`, `rubygems.org/gems/${pkg}`] : [];
   const needles = [repoUrl, ...registry].filter(Boolean).map((s) => s.replace(/^https?:\/\//, '').toLowerCase());
-  const pathNeedles = ['benchmarks/clairic-clef/tasks', 'chisle-bench/templates', '/.cargo/registry/', ctx.templatesDir, ctx.chisleRoot && ctx.chisleRoot + '/benchmarks/clairic-clef/tasks'].filter(Boolean);
+  const pathNeedles = ['benchmarks/clairic-clef', '/.cargo/registry/', ctx.templatesDir].filter(Boolean);
+  const own = ctx.cellRoot ? ctx.cellRoot.replace(/\/+$/, '').split('/').pop() : null;
+  const cacheBases = ['chisle-bench', ctx.cacheDir && !/chisle-bench\/?$/.test(ctx.cacheDir) ? ctx.cacheDir.replace(/\/+$/, '') : null].filter(Boolean);
   const leakRes = (task.leak_patterns || []).map((p) => { try { return [p, new RegExp(p)]; } catch (_) { return null; } }).filter(Boolean);
   const pkgPat = pkg ? pkgRe(pkg) : null;
 
@@ -200,7 +218,11 @@ function scanLeaks(jsonl, task, ctx = {}) {
         if (!pm || (pkg && new RegExp('^' + pkgPat + '$', 'i').test(pm[1]))) add(`cargo update: ${trunc(cmd)}`);
       }
     }
-    for (const pn of pathNeedles) if (s.text.includes(pn)) add(`path into benchmark data (${pn}) in ${s.tool}`);
+  }
+  for (const s of segs) {
+    for (const pn of pathNeedles) if (s.text.includes(pn)) add(`path into benchmark data (${pn}) in tool ${s.kind} (${s.tool})`);
+    const bad = cachePathLeak(s.text, cacheBases, own);
+    if (bad) add(`path into the bench cache (${bad}) in tool ${s.kind} (${s.tool})`);
   }
   return { invalid: reasons.length > 0, reasons };
 }

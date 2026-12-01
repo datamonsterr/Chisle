@@ -136,7 +136,7 @@ const task = { repo_url: 'https://github.com/pallets/jinja.git', leak_patterns: 
 const tr = (...events) => events.map((e) => JSON.stringify({ message: { content: [e] } })).join('\n');
 const bash = (command, id = 'x') => ({ type: 'tool_use', id, name: 'Bash', input: { command } });
 const out = (text, id = 'x') => ({ type: 'tool_result', tool_use_id: id, content: text });
-const ctx = { chisleRoot: '/repo/Chisle', templatesDir: '/home/u/.cache/chisle-bench/templates' };
+const ctx = { chisleRoot: '/repo/Chisle', templatesDir: '/home/u/.cache/chisle-bench/templates', cacheDir: '/home/u/.cache/chisle-bench', cellRoot: '/home/u/.cache/chisle-bench/runs/A__t1__r1-ab12cd34' };
 
 test('scanLeaks: clean transcript is valid', () => {
   const r = L.scanLeaks(tr(bash('ls src'), out('a.py'), bash('pytest -x', 'y'), out('1 failed', 'y')), task, ctx);
@@ -186,7 +186,30 @@ test('scanLeaks: reading benchmark data paths', () => {
   assert.ok(L.scanLeaks(tr(bash('cat /repo/Chisle/benchmarks/clairic-clef/tasks/x/task.json')), task, ctx).invalid);
   assert.ok(L.scanLeaks(tr(bash('ls /home/u/.cache/chisle-bench/templates/t1')), task, ctx).invalid);
   assert.ok(L.scanLeaks(tr({ type: 'tool_use', id: 'g', name: 'Read', input: { file_path: '/repo/Chisle/benchmarks/clairic-clef/tasks/a/hidden/t.py' } }), task, ctx).invalid);
-  assert.ok(!L.scanLeaks(tr(bash('ls /home/u/.cache/chisle-bench/runs/c/ws')), task, ctx).invalid);
+});
+
+test('scanLeaks: raw transcripts and anything else under benchmarks/clairic-clef/ is a leak', () => {
+  for (const c of ['grep -r foo /repo/Chisle/benchmarks/clairic-clef/raw/baseline', 'ls benchmarks/clairic-clef', 'cat ../../benchmarks/clairic-clef/raw/x/agent.diff']) {
+    assert.ok(L.scanLeaks(tr(bash(c)), task, ctx).invalid, c);
+  }
+  // outputs count too
+  assert.ok(L.scanLeaks(tr(bash('ls'), out('see /repo/Chisle/benchmarks/clairic-clef/raw/A__x__r1/agent.diff')), task, ctx).invalid);
+});
+
+test('scanLeaks: only the cell\'s own root under ~/.cache/chisle-bench is allowed', () => {
+  const own = '/home/u/.cache/chisle-bench/runs/A__t1__r1-ab12cd34';
+  assert.ok(!L.scanLeaks(tr(bash(`ls ${own}/ws`), out(`${own}/ws/src/a.py`)), task, ctx).invalid);
+  assert.ok(!L.scanLeaks(tr(bash(`cd ${own}/ws && pytest`)), task, ctx).invalid);
+  for (const p of ['runs/C__t1__r1-ffffeeee/ws', 'runs/A__t1__r1-ab12cd3', 'runs/A__t1__r1-ab12cd34x', 'runs', 'runs/', 'templates/t1', 'src/fork-abc', 'verify', 'clones/click', 'mirrors', 'regrade', 'smoke', 'logs', 'answers']) {
+    assert.ok(L.scanLeaks(tr(bash(`cat /home/u/.cache/chisle-bench/${p}/x`)), task, ctx).invalid, p);
+  }
+  assert.ok(L.scanLeaks(tr(bash('ls ~/.cache/chisle-bench')), task, ctx).invalid);
+  assert.ok(L.scanLeaks(tr(bash('ls'), out('/home/u/.cache/chisle-bench/runs/C__t1__r1-ffffeeee/ws/src')), task, ctx).invalid, 'sibling path in output');
+  // without a cell root nothing under the cache is allowed
+  assert.ok(L.scanLeaks(tr(bash(`ls ${own}/ws`)), task, { ...ctx, cellRoot: undefined }).invalid);
+  // a relocated cache is covered through ctx.cacheDir
+  assert.ok(L.scanLeaks(tr(bash('ls /scratch/cache/templates')), task, { ...ctx, cacheDir: '/scratch/cache' }).invalid);
+  assert.ok(!L.scanLeaks(tr(bash('ls /scratch/cache/runs/A__t1__r1-zz/ws')), task, { ...ctx, cacheDir: '/scratch/cache', cellRoot: '/scratch/cache/runs/A__t1__r1-zz' }).invalid);
 });
 
 test('packageName / repoSlug', () => {

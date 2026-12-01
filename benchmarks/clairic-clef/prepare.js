@@ -97,8 +97,6 @@ function build(id) {
         if (c === cu || !parent || !isAnc(cu, parent)) { found = c; break; }
       }
       if (!found) throw new Error('culprit commit not reachable inside the kept history');
-      fs.mkdirSync(path.join(CACHE, 'answers'), { recursive: true });
-      fs.writeFileSync(path.join(CACHE, 'answers', `${id}.json`), JSON.stringify({ id, culprit_original: cu, culprit_in_window: found, commit: map[found] }, null, 2));
     }
   }
   git(dest, ['update-ref', 'refs/heads/main', head]);
