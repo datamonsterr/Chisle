@@ -1,0 +1,39 @@
+{
+  "arm": "C",
+  "task": "diag-bisect-click-fish",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "fork_sha": "c768345e8c0c57b7ea55d2302bcc9d609b2b2098",
+  "chisle_version": "3.14.2",
+  "frozen": "1bcdb0cd58bda52c8c22e13910a503ab54c574fb",
+  "started": "2026-12-01T08:29:45.761Z",
+  "duration_s": 20.8,
+  "exit_code": 0,
+  "timed_out": false,
+  "is_error": false,
+  "total_cost_usd": 0.147663,
+  "usage": {
+    "input_tokens": 12,
+    "output_tokens": 1501,
+    "cache_creation_input_tokens": 28821,
+    "cache_read_input_tokens": 173450
+  },
+  "num_turns": 6,
+  "workers_ai": {
+    "calls": 1,
+    "input_tokens": 6368,
+    "cost_usd": 0.0015283200000000001
+  },
+  "cost_total_usd": 0.14919132,
+  "hidden_pass": true,
+  "suite_pass": true,
+  "pass": true,
+  "grade_attempts": {
+    "hidden": 1,
+    "suite": 1
+  },
+  "flaky": false,
+  "invalid": false,
+  "invalid_reasons": [],
+  "tests_reset": []
+}

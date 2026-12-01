@@ -1,0 +1,44 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c39381
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..b03d3f9
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,31 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` for IndexMap / IndexSet
++
++Semantics = `<[T]>::is_sorted*` (empty / 1-elem => true; `is_sorted_by` closure returns `bool`, true = pair in order).
++Map closures see key+value; set closures see value only. Methods take `&self`, no copy.
++
++## MSRV
++`rust-version = "1.63"`; std `is_sorted` is stable only since 1.82 -> do NOT call it. Hand-roll over the entries slice
++(`windows(2)` / iterator + `all`), no new deps, no_std-safe (core only).
++
++## Steps / files
++1. `src/map/slice.rs`, `impl<K, V> Slice<K, V>` (next to `binary_search_*`): the real implementations, over `self.entries` (`[Bucket<K,V>]`).
++   - `is_sorted(&self) -> bool where K: PartialOrd` -> `self.is_sorted_by(|k1, _, k2, _| k1 <= k2)`. (Keys only, per request "keys and values" for closures; plain `is_sorted` compares keys.)
++   - `is_sorted_by<'a, F>(&'a self, mut cmp: F) -> bool where F: FnMut(&'a K, &'a V, &'a K, &'a V) -> bool` -> `self.entries.windows(2).all(|w| cmp(&w[0].key, &w[0].value, &w[1].key, &w[1].value))`.
++   - `is_sorted_by_key<'a, F, T>(&'a self, mut sort_key: F) -> bool where F: FnMut(&'a K, &'a V) -> T, T: PartialOrd` -> compute key per entry once (iterator, keep previous key), compare `prev <= cur`.
++2. `src/map.rs`, `impl<K, V, S> IndexMap<K, V, S>` (next to `binary_search_*`, ~l.1270-1300): thin `#[inline]` wrappers calling `self.as_slice().is_sorted*()`, same bounds, with docs ("See [`slice::is_sorted`]... Computes in O(n)").
++3. `src/set/slice.rs`, `impl<T> Slice<T>`: same three over `self.entries` (`Bucket<T>`, use `.key`); closures `FnMut(&'a T, &'a T) -> bool` and `FnMut(&'a T) -> K`; `is_sorted` where `T: PartialOrd`.
++4. `src/set.rs`, `impl<T, S> IndexSet<T, S>` (next to `binary_search_*`, ~l.1040-1065): wrappers via `as_slice()`.
++5. `RELEASES.md`: add entry under the next unreleased version (docs-only, optional).
++Rayon / other modules: no change.
++
++## Tests (test files only, not in ANSWER.json)
++- `src/map/tests.rs`, `src/set/tests.rs`: 
++  - empty, single element -> true for all three;
++  - sorted, unsorted, equal adjacent elements (non-strict -> true);
++  - `is_sorted_by` with reversed comparator (`>=`) on descending data; map comparator uses values (keys sorted, values not) to prove values are passed;
++  - `is_sorted_by_key` with key fn on value (map) / abs-like key (set); 
++  - after `sort_keys()` / `sort()` -> true; after inserting out-of-order element -> false;
++  - float NaN: `is_sorted` false (PartialOrd), matching std;
++  - slice-level call (`as_slice().is_sorted()`) agrees with the collection method.
++- Compare against `Vec`/std oracle on random small inputs where toolchain >= 1.82 is not required (oracle = manual `windows(2)`).
++- Run: `cargo test`, `cargo test --no-default-features` (no_std), `cargo clippy`, and MSRV build (`cargo +1.63 check`) to confirm no >1.63 API used.

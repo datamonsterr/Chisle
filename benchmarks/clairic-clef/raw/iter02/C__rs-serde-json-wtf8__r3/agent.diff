@@ -1,0 +1,145 @@
+diff --git a/src/read.rs b/src/read.rs
+index 6b5abdc..92ece61 100644
+--- a/src/read.rs
++++ b/src/read.rs
+@@ -898,7 +898,7 @@ fn parse_unicode_escape<'de, R: Read<'de>>(
+     validate: bool,
+     scratch: &mut Vec<u8>,
+ ) -> Result<()> {
+-    let n = tri!(read.decode_hex_escape());
++    let mut n = tri!(read.decode_hex_escape());
+ 
+     // Non-BMP characters are encoded as a sequence of two hex
+     // escapes, representing UTF-16 surrogates. If deserializing a
+@@ -909,56 +909,69 @@ fn parse_unicode_escape<'de, R: Read<'de>>(
+         return error(read, ErrorCode::LoneLeadingSurrogateInHexEscape);
+     }
+ 
+-    if n < 0xD800 || n > 0xDBFF {
+-        // Every u16 outside of the surrogate ranges is guaranteed to be a
+-        // legal char.
+-        push_wtf8_codepoint(n as u32, scratch);
+-        return Ok(());
+-    }
++    let mut chained = false;
++    loop {
++        if n < 0xD800 || n > 0xDBFF {
++            // Every u16 outside of the surrogate ranges is guaranteed to be a
++            // legal char.
++            push_wtf8_codepoint(n as u32, scratch);
++            return Ok(());
++        }
+ 
+-    // n is a leading surrogate, we now expect a trailing surrogate.
+-    let n1 = n;
++        // n is a leading surrogate, we now expect a trailing surrogate.
++        let n1 = n;
+ 
+-    if tri!(peek_or_eof(read)) == b'\\' {
+-        read.discard();
+-    } else {
+-        return if validate {
++        if tri!(peek_or_eof(read)) == b'\\' {
+             read.discard();
+-            error(read, ErrorCode::UnexpectedEndOfHexEscape)
+         } else {
+-            push_wtf8_codepoint(n1 as u32, scratch);
+-            Ok(())
+-        };
+-    }
++            return if validate {
++                read.discard();
++                error(read, ErrorCode::UnexpectedEndOfHexEscape)
++            } else if chained {
++                // Existing behavior: `\ud83c\ud83c` is rejected.
++                error(read, ErrorCode::LoneLeadingSurrogateInHexEscape)
++            } else {
++                push_wtf8_codepoint(n1 as u32, scratch);
++                Ok(())
++            };
++        }
+ 
+-    if tri!(peek_or_eof(read)) == b'u' {
+-        read.discard();
+-    } else {
+-        return if validate {
++        if tri!(peek_or_eof(read)) == b'u' {
+             read.discard();
+-            error(read, ErrorCode::UnexpectedEndOfHexEscape)
+         } else {
+-            push_wtf8_codepoint(n1 as u32, scratch);
+-            // The \ prior to this byte started an escape sequence,
+-            // so we need to parse that now. This recursive call
+-            // does not blow the stack on malicious input because
+-            // the escape is not \u, so it will be handled by one
+-            // of the easy nonrecursive cases.
+-            parse_escape(read, validate, scratch)
+-        };
+-    }
++            return if validate {
++                read.discard();
++                error(read, ErrorCode::UnexpectedEndOfHexEscape)
++            } else {
++                push_wtf8_codepoint(n1 as u32, scratch);
++                // The \ prior to this byte started an escape sequence,
++                // so we need to parse that now. This recursive call
++                // does not blow the stack on malicious input because
++                // the escape is not \u, so it will be handled by one
++                // of the easy nonrecursive cases.
++                parse_escape(read, validate, scratch)
++            };
++        }
+ 
+-    let n2 = tri!(read.decode_hex_escape());
++        let n2 = tri!(read.decode_hex_escape());
+ 
+-    if n2 < 0xDC00 || n2 > 0xDFFF {
+-        return error(read, ErrorCode::LoneLeadingSurrogateInHexEscape);
+-    }
++        if n2 < 0xDC00 || n2 > 0xDFFF {
++            if validate {
++                return error(read, ErrorCode::LoneLeadingSurrogateInHexEscape);
++            }
++            // Lone leading surrogate; n2 may itself start a pair.
++            push_wtf8_codepoint(n1 as u32, scratch);
++            n = n2;
++            chained = true;
++            continue;
++        }
+ 
+-    // This value is in range U+10000..=U+10FFFF, which is always a
+-    // valid codepoint.
+-    let n = (((n1 - 0xD800) as u32) << 10 | (n2 - 0xDC00) as u32) + 0x1_0000;
+-    push_wtf8_codepoint(n, scratch);
+-    Ok(())
++        // This value is in range U+10000..=U+10FFFF, which is always a
++        // valid codepoint.
++        let n = (((n1 - 0xD800) as u32) << 10 | (n2 - 0xDC00) as u32) + 0x1_0000;
++        push_wtf8_codepoint(n, scratch);
++        return Ok(());
++    }
+ }
+ 
+ /// Adds a WTF-8 codepoint to the end of the buffer. This is a more efficient
+diff --git a/tests/test.rs b/tests/test.rs
+index 9f21595..77bce8e 100644
+--- a/tests/test.rs
++++ b/tests/test.rs
+@@ -2516,3 +2516,17 @@ fn test_control_character_search() {
+         "control character (\\u0000-\\u001F) found while parsing a string at line 1 column 2",
+     )]);
+ }
++
++#[test]
++fn test_lone_leading_surrogate_followed_by_escape_bytes() {
++    use serde_bytes::ByteBuf;
++    for (s, want) in [
++        (r#""\ud83c\u0061""#, &[237u8, 160, 188, 97][..]),
++        (r#""\ud83c\u0080""#, &[237, 160, 188, 194, 128]),
++        (r#""\ud83c\ud83c\udc00""#, &[237, 160, 188, 240, 159, 128, 128]),
++        (r#""\ud83c\udc00""#, &[240, 159, 128, 128]),
++    ] {
++        let b: ByteBuf = serde_json::from_str(s).unwrap();
++        assert_eq!(&b[..], want);
++    }
++}

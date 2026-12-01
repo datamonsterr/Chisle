@@ -1,0 +1,12 @@
+=== attempt 1 (exit 0) ===
+
+ RUN  v4.1.11 /home/agent/.cache/chisle-bench/runs/C__ts-remeda-funnel-pending__r1-e45dcc65/ws/packages/remeda
+
+
+ Test Files  177 passed (177)
+      Tests  2392 passed | 10 expected fail | 1 todo (2403)
+   Start at  15:28:07
+   Duration  7.57s (transform 10.14s, setup 0ms, import 14.97s, tests 16.07s, environment 31ms)
+
+[tsconfig-paths] An error occurred while parsing "/home/agent/.cache/chisle-bench/runs/C__ts-remeda-funnel-pending__r1-e45dcc65/ws/packages/docs/tsconfig.json". See below for details. To disable this message, set the `ignoreConfigErrors` option to true.
+[tsconfig-paths] An error occurred while parsing "/home/agent/.cache/chisle-bench/runs/C__ts-remeda-funnel-pending__r1-e45dcc65/ws/packages/docs/tsconfig.json". See below for details. To disable this message, set the `ignoreConfigErrors` option to true.

@@ -1,0 +1,7 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..b494cd3
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"file":"src/plugin/utc/index.js","line":90,"explanation":"In utcOffset(input, keepLocalTime), `let ins = this` aliases the receiver; the keepLocalTime branch (lines 92-94) then mutates ins.$offset and ins.$u on that same object and returns it, instead of cloning first (e.g. this.clone()). Root cause is the aliasing at line 90 combined with in-place mutation."}

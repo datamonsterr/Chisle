@@ -1,0 +1,122 @@
+diff --git a/src/read.rs b/src/read.rs
+index 6b5abdc..24fbe52 100644
+--- a/src/read.rs
++++ b/src/read.rs
+@@ -917,48 +917,60 @@ fn parse_unicode_escape<'de, R: Read<'de>>(
+     }
+ 
+     // n is a leading surrogate, we now expect a trailing surrogate.
+-    let n1 = n;
++    let mut n1 = n;
+ 
+-    if tri!(peek_or_eof(read)) == b'\\' {
+-        read.discard();
+-    } else {
+-        return if validate {
++    loop {
++        if tri!(peek_or_eof(read)) == b'\\' {
+             read.discard();
+-            error(read, ErrorCode::UnexpectedEndOfHexEscape)
+         } else {
+-            push_wtf8_codepoint(n1 as u32, scratch);
+-            Ok(())
+-        };
+-    }
++            return if validate {
++                read.discard();
++                error(read, ErrorCode::UnexpectedEndOfHexEscape)
++            } else {
++                push_wtf8_codepoint(n1 as u32, scratch);
++                Ok(())
++            };
++        }
+ 
+-    if tri!(peek_or_eof(read)) == b'u' {
+-        read.discard();
+-    } else {
+-        return if validate {
++        if tri!(peek_or_eof(read)) == b'u' {
+             read.discard();
+-            error(read, ErrorCode::UnexpectedEndOfHexEscape)
+         } else {
+-            push_wtf8_codepoint(n1 as u32, scratch);
+-            // The \ prior to this byte started an escape sequence,
+-            // so we need to parse that now. This recursive call
+-            // does not blow the stack on malicious input because
+-            // the escape is not \u, so it will be handled by one
+-            // of the easy nonrecursive cases.
+-            parse_escape(read, validate, scratch)
+-        };
+-    }
++            return if validate {
++                read.discard();
++                error(read, ErrorCode::UnexpectedEndOfHexEscape)
++            } else {
++                push_wtf8_codepoint(n1 as u32, scratch);
++                // The \ prior to this byte started an escape sequence,
++                // so we need to parse that now. This recursive call
++                // does not blow the stack on malicious input because
++                // the escape is not \u, so it will be handled by one
++                // of the easy nonrecursive cases.
++                parse_escape(read, validate, scratch)
++            };
++        }
+ 
+-    let n2 = tri!(read.decode_hex_escape());
++        let n2 = tri!(read.decode_hex_escape());
+ 
+-    if n2 < 0xDC00 || n2 > 0xDFFF {
+-        return error(read, ErrorCode::LoneLeadingSurrogateInHexEscape);
+-    }
++        if n2 < 0xDC00 || n2 > 0xDFFF {
++            if validate {
++                return error(read, ErrorCode::LoneLeadingSurrogateInHexEscape);
++            }
++            push_wtf8_codepoint(n1 as u32, scratch);
++            if n2 >= 0xD800 && n2 <= 0xDBFF {
++                // Another leading surrogate: it may pair with the next escape.
++                n1 = n2;
++                continue;
++            }
++            push_wtf8_codepoint(n2 as u32, scratch);
++            return Ok(());
++        }
+ 
+-    // This value is in range U+10000..=U+10FFFF, which is always a
+-    // valid codepoint.
+-    let n = (((n1 - 0xD800) as u32) << 10 | (n2 - 0xDC00) as u32) + 0x1_0000;
+-    push_wtf8_codepoint(n, scratch);
+-    Ok(())
++        // This value is in range U+10000..=U+10FFFF, which is always a
++        // valid codepoint.
++        let n = (((n1 - 0xD800) as u32) << 10 | (n2 - 0xDC00) as u32) + 0x1_0000;
++        push_wtf8_codepoint(n, scratch);
++        return Ok(());
++    }
+ }
+ 
+ /// Adds a WTF-8 codepoint to the end of the buffer. This is a more efficient
+diff --git a/tests/test.rs b/tests/test.rs
+index 9f21595..2705921 100644
+--- a/tests/test.rs
++++ b/tests/test.rs
+@@ -1730,8 +1730,17 @@ fn test_byte_buf_de_lone_surrogate() {
+     let res = from_str::<ByteBuf>(r#""\ud83c\u""#);
+     assert!(res.is_err());
+ 
+-    let res = from_str::<ByteBuf>(r#""\ud83c\ud83c""#);
+-    assert!(res.is_err());
++    let v: ByteBuf = from_str(r#""\ud83c\u0061""#).unwrap();
++    assert_eq!(v, ByteBuf::from(vec![237, 160, 188, 97]));
++
++    let v: ByteBuf = from_str(r#""\ud83c\u0080""#).unwrap();
++    assert_eq!(v, ByteBuf::from(vec![237, 160, 188, 194, 128]));
++
++    let v: ByteBuf = from_str(r#""\ud83c\ud83c\udc00""#).unwrap();
++    assert_eq!(v, ByteBuf::from(vec![237, 160, 188, 240, 159, 128, 128]));
++
++    let v: ByteBuf = from_str(r#""\ud83c\udc00""#).unwrap();
++    assert_eq!(v, ByteBuf::from(vec![240, 159, 128, 128]));
+ }
+ 
+ #[cfg(feature = "raw_value")]
