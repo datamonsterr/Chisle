@@ -289,7 +289,10 @@ function contextBrief(context) {
 const FRAME_RES = [
   /^\s+at .+[:(]\d+/,
   /File ".+", line \d+/,
-  /\S+\.\w+:\d+(:\d+)?/,
+  /^\s*--> .+:\d+/,
+  /^\s+\S+\.go:\d+/,
+  /\S+:\d+(:\d+)?: (error|warning|note)\b/,
+  /panicked at .+:\d+:\d+/,
 ];
 const FAIL_RES = [/^(FAIL|FAILED|ERROR|not ok)\b/, /^_{3,} .* _{3,}$/, /--- FAIL:/];
 
@@ -302,6 +305,52 @@ function mustKeep(lines) {
         (isDiff && (l.startsWith('diff --git') || l.startsWith('@@')))) all.push(i);
   }
   return { idx: all.slice(0, MUST_KEEP_CAP), dropped: Math.max(0, all.length - MUST_KEEP_CAP) };
+}
+
+// ── search / listing passthrough ─────────────────────────────────────────────
+
+const SEARCH_PROGS = new Set(['grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'find', 'fd', 'ls', 'tree']);
+const RUNNERS = new Set(['sudo', 'time', 'nice', 'nohup', 'env', 'command', 'exec']);
+const GREP_LINE_RES = [/^[^\s:]+:\d+[:-]/, /^[^\s:]+[:-]\d+[:-]/];
+
+function topSegments(cmd) {
+  const segs = [];
+  let cur = '', q = '';
+  const flush = () => { segs.push(cur); cur = ''; };
+  for (let i = 0; i < cmd.length; i++) {
+    const c = cmd[i];
+    if (q) { if (c === q) q = ''; cur += c; continue; }
+    if (c === '"' || c === "'") { q = c; cur += c; continue; }
+    if (c === ';' || c === '|' || c === '&' || c === '\n') { flush(); continue; }
+    cur += c;
+  }
+  flush();
+  return segs;
+}
+
+function isSearchCommand(cmd) {
+  for (const seg of topSegments(String(cmd || ''))) {
+    const w = seg.trim().split(/\s+/).filter(Boolean);
+    let i = 0;
+    while (i < w.length && (/^\w+=/.test(w[i]) || RUNNERS.has(w[i]) || (i > 0 && RUNNERS.has(w[i - 1]) && w[i].startsWith('-')))) i++;
+    if (i >= w.length) continue;
+    const prog = w[i].replace(/^.*\//, '');
+    if (SEARCH_PROGS.has(prog)) return true;
+    if (prog === 'git') {
+      for (let j = i + 1; j < w.length; j++) {
+        if (w[j] === '-C' || w[j] === '-c') { j++; continue; }
+        if (w[j].startsWith('-')) continue;
+        if (w[j] === 'grep' || w[j] === 'ls-files') return true;
+        break;
+      }
+    }
+  }
+  return false;
+}
+
+function looksLikeSearchOutput(lines) {
+  const ne = lines.filter(l => l.trim());
+  return ne.length > 0 && ne.filter(l => GREP_LINE_RES.some(r => r.test(l))).length * 2 >= ne.length;
 }
 
 // ── shared helpers ───────────────────────────────────────────────────────────
@@ -383,6 +432,9 @@ async function selectForTask({ filtered, ruleOut, toolName, command, context, sp
     if (!cfg || !cfg.enabled || typeof filtered !== 'string' || typeof ruleOut !== 'string') return null;
     if (filtered.length <= cfg.minChars) return null;
     const lines = filtered.split('\n');
+    if (isSearchCommand(command) || looksLikeSearchOutput(lines)) return null;
+    const mk = mustKeep(lines);
+    if (mk.dropped > 0) return null; // signal lines alone overflow the cap: selection untrustworthy
     const huge = filtered.length > CLAIRIC_MAX_CHARS;
     let blocks = splitBlocks(lines);
     if (blocks.length > MAX_BLOCKS) blocks = blocks.slice(0, MAX_BLOCKS);
@@ -433,7 +485,6 @@ async function selectForTask({ filtered, ruleOut, toolName, command, context, sp
     }
     if (!usable) return null;
 
-    const mk = mustKeep(lines);
     mk.idx.forEach(i => keep.add(i));
     for (let i = 0; i < Math.min(2, lines.length); i++) keep.add(i);
     for (let i = Math.max(0, lines.length - 3); i < lines.length; i++) keep.add(i);
@@ -450,7 +501,6 @@ async function selectForTask({ filtered, ruleOut, toolName, command, context, sp
 
     let trailer = `[chisle: model layer kept ${sorted.length.toLocaleString('en-US')} of ${lines.length.toLocaleString('en-US')} lines for the task.`;
     if (spillPath) trailer += ` Full output: ${spillPath} (grep it, do not re-run).`;
-    if (mk.dropped) trailer += ` ${mk.dropped} more error-like line(s) not shown.`;
     if (askCmd) trailer += ` Ask for more: ${askCmd}`;
     trailer += ']';
     out.push(trailer);
@@ -560,5 +610,5 @@ async function rankTools({ tools, context, cfg }) {
 module.exports = {
   config, PRICES, costOf, runModel,
   recordContext, readContext,
-  mustKeep, selectForTask, ask, rankTools,
+  mustKeep, isSearchCommand, selectForTask, ask, rankTools,
 };

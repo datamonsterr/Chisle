@@ -64,11 +64,17 @@ Safety rules (each is a test):
    Clef block answers decide the output only when Clef succeeded; if neither model gave usable
    answers → `ruleOut`.
 4. Must-keep: every line of `filtered` that the rules treat as signal — `SALVAGE_RE` error-like
-   lines, stack frames (`at x (file:line)`, `File "x", line N`, `x.go:12`), `path:line[:col]`
-   references, test failure headers — is kept regardless of model answers (capped, with a count
-   of the rest in the marker). The model can add lines, never remove these.
-5. Result must be shorter than `ruleOut` by `MIN_WIN`, else `ruleOut`.
-6. Never applied to tools the rules never compress (Read/Edit/Write..., MCP read/edit-shaped tools).
+   lines, stack frames (`at x (file:line)`, `File "x", line N`, Rust ` --> path:l:c`, Go
+   `\tfile.go:N`, `path:l:c: error|warning|note`, `panicked at path:l:c`), test failure headers —
+   is kept regardless of model answers. A bare `path:line` is not signal. If these lines alone
+   overflow the cap (80), the selection is not trustworthy → `ruleOut`.
+   The model can add lines, never remove these.
+5. Search passthrough: output of the agent's own search/listing (any top-level segment of the
+   command runs grep/egrep/rg/ag/ack/find/fd/ls/tree/`git grep`/`git ls-files`, or at least half the
+   non-empty lines look like `path:line:` / `path-line-` grep hits, which also covers MCP proxy
+   calls) is never trimmed → `ruleOut`.
+6. Result must be shorter than `ruleOut` by `MIN_WIN`, else `ruleOut`.
+7. Never applied to tools the rules never compress (Read/Edit/Write..., MCP read/edit-shaped tools).
 
 Output shape:
 

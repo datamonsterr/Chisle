@@ -261,7 +261,7 @@ test('mustKeep finds error lines, frames, failure headers; sorted', () => {
     'Error: something broke',                    // 1
     '    at run (src/a.js:10:5)',                // 2
     '  File "app.py", line 12, in main',         // 3
-    'main.go:42: undefined: foo',                // 4
+    '\tmain.go:42 +0x1d',                        // 4
     'fine again',                                // 5
     'FAIL tests/x.test.js',                      // 6
     '___ test_it ___',                            // 7
@@ -288,6 +288,19 @@ test('mustKeep caps at 80 and reports the rest', () => {
   assert.equal(idx[0], 0);
   assert.equal(idx[79], 79);
   assert.equal(dropped, 20);
+});
+
+test('mustKeep: rust, go, diagnostic and panic frames; bare path:line text is not signal', () => {
+  const lines = [
+    '  --> src/lib.rs:12:5',                      // 0
+    'thread main panicked at src/x.rs:3:9:',      // 1
+    'src/a.c:10:3: note: declared here',          // 2
+    'lib/b.c:7: warning: unused',                 // 3
+    'see foo.rs:12 for details',                  // 4 no
+    'src/a.rs:44:    let x = 1;',                 // 5 no (grep -n style)
+    'src/a.rs-45-    let y = 2;',                 // 6 no
+  ];
+  assert.deepEqual(M.mustKeep(lines).idx, [0, 1, 2, 3]);
 });
 
 // ── selectForTask ────────────────────────────────────────────────────────────
@@ -640,5 +653,81 @@ test('rankTools returns null on failure, empty context, or too many tools', asyn
     const many = Array.from({ length: 64 }, (_, i) => ({ name: 't' + i, description: 'd' }));
     assert.equal(await M.rankTools({ tools: many, context: CTX, cfg }), null);
     assert.equal(reqs.length, before, 'no call made');
+  });
+});
+
+
+// ── search-result passthrough / must-keep overflow ───────────────────────────
+
+function searchOutput() {
+  const lines = ['Cargo.toml', 'src/a.rs', 'src/b.rs', 'src/c.rs', 'src/d.rs'];
+  for (const f of ['a', 'b', 'c', 'd']) for (let i = 1; i <= 60; i++) lines.push(`src/${f}.rs:${i * 3}:    fn handler_${f}_${i}() { value_${i} }`);
+  return lines.join('\n');
+}
+const irrelevantAll = { clef: { relevant: () => false } };
+
+test('selectForTask: grep/ls-files exploration output is never trimmed', async () => {
+  await withStub(defaultHandler(irrelevantAll), async ({ cfg, reqs }) => {
+    const filtered = searchOutput();
+    assert.ok(filtered.length > 1000);
+    const cmd = 'git ls-files src; grep -n "handler" src/a.rs src/b.rs src/c.rs src/d.rs | head -120';
+    assert.equal(await sel(cfg, { filtered, command: cmd }), null);
+    assert.equal(reqs.length, 0);
+  });
+});
+
+test('selectForTask: grep-shaped output passes through even for an unrecognised command (MCP proxy)', async () => {
+  await withStub(defaultHandler(irrelevantAll), async ({ cfg }) => {
+    assert.equal(await sel(cfg, { filtered: searchOutput(), toolName: 'mcp__x__search', command: 'mcp__x__search {"q":"handler"}' }), null);
+  });
+});
+
+test('selectForTask: search programs are recognised in any top-level segment', () => {
+  for (const c of ['grep -rn foo .', 'FOO=1 sudo rg x', 'cd a && find . -name x', 'cat f | git grep y', 'time ls -la', 'git ls-files; echo hi', 'fd x || tree']) {
+    assert.equal(M.isSearchCommand(c), true, c);
+  }
+  for (const c of ['npm test', 'git status', 'cargo build', 'echo grep', '']) assert.equal(M.isSearchCommand(c), false, c);
+});
+
+test('selectForTask: a real stack trace is still kept', async () => {
+  await withStub(defaultHandler({ clef: { relevant: () => false } }), async ({ cfg }) => {
+    const filtered = FILTERED.replace('    at parse (src/date.js:42:7)', '    at parse (src/date.js:42:7)\n    at run (src/run.js:9:1)');
+    const out = await sel(cfg, { filtered });
+    assert.equal(typeof out, 'string');
+    assert.ok(out.includes('at parse (src/date.js:42:7)') && out.includes('at run (src/run.js:9:1)'));
+  });
+});
+
+test('selectForTask: rust --> and panicked at lines are kept', async () => {
+  await withStub(defaultHandler(irrelevantAll), async ({ cfg }) => {
+    const lines = Array.from({ length: 300 }, (_, i) => `compiling crate number ${i} ok ok ok ok ok ok ok ok`);
+    lines[100] = '  --> src/lib.rs:12:5';
+    lines[200] = "thread 'main' panicked at src/main.rs:7:9:";
+    const out = await sel(cfg, { filtered: lines.join('\n'), command: 'cargo test' });
+    assert.equal(typeof out, 'string');
+    assert.ok(out.includes('--> src/lib.rs:12:5') && out.includes('panicked at src/main.rs:7:9'));
+  });
+});
+
+test('selectForTask: generic path:line prose is not must-keep', async () => {
+  await withStub(defaultHandler(irrelevantAll), async ({ cfg }) => {
+    const lines = Array.from({ length: 300 }, (_, i) => `routine progress line number ${i} ok ok ok ok ok ok`);
+    lines[100] = 'see foo.rs:12 for details';
+    const out = await sel(cfg, { filtered: lines.join('\n'), command: 'make' });
+    assert.equal(typeof out, 'string');
+    assert.ok(!out.includes('foo.rs:12'));
+  });
+});
+
+test('selectForTask: must-keep overflow -> null', async () => {
+  await withStub(defaultHandler(), async ({ cfg }) => {
+    const lines = Array.from({ length: 200 }, (_, i) => `error number ${i} something went wrong here`);
+    assert.equal(await sel(cfg, { filtered: lines.join('\n'), command: 'make' }), null);
+  });
+});
+
+test('selectForTask: non-search noisy log is still selected', async () => {
+  await withStub(defaultHandler(), async ({ cfg }) => {
+    assert.equal(typeof (await sel(cfg, { command: 'npm test' })), 'string');
   });
 });
