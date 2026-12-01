@@ -1,0 +1,42 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c39381
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..80fd247
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,29 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` for IndexMap / IndexSet
++
++## Constraints
++- MSRV 1.63 (`Cargo.toml`); `slice::is_sorted*` stable only in 1.82 -> cannot call std. Hand-roll with `windows(2)` / iterator pairs over `as_entries()`. No new deps, no_std-safe (core only).
++- Semantics mirror std: empty / 1 element -> true; `is_sorted` uses `PartialOrd` (`a <= b` via `partial_cmp` is `Some(Less|Equal)`); `is_sorted_by` closure returns `bool` ("a,b correctly ordered"), short-circuits; `is_sorted_by_key` maps each element once, compares adjacent keys with `PartialOrd`.
++- Takes `&self`, no copy/alloc.
++
++## Steps
++1. `src/map/slice.rs` — in `impl<K, V> Slice<K, V>` (line ~47, near `binary_search_*`/`partition_point`) add:
++   - `is_sorted(&self) -> bool where K: PartialOrd, V: PartialOrd` — pairs compared as `(k,v)` tuples, consistent with `Slice: PartialOrd` / `sort`. (Tuple-order: key first, then value.)
++   - `is_sorted_by<F>(&self, F) where F: FnMut(&K,&V,&K,&V)->bool`
++   - `is_sorted_by_key<F,T>(&self, F) where F: FnMut(&K,&V)->T, T: PartialOrd`
++   Impl: `self.entries.windows(2).all(|w| f(&w[0].key,&w[0].value,&w[1].key,&w[1].value))`. For by_key, carry previous key in a loop (call `f` once per element, not twice).
++2. `src/map.rs` — in `impl<K, V, S> IndexMap<K, V, S>` block at line ~1102 (the one holding `sort_by`/`as_slice`; no `K: Hash` bound needed) add the same three methods, delegating to `self.as_slice()`. Doc comments: "Check if the keys-value pairs are sorted ...", note O(n), short-circuit.
++3. `src/set/slice.rs` — in `impl<T> Slice<T>` (line ~40) add `is_sorted() where T: PartialOrd`, `is_sorted_by(FnMut(&T,&T)->bool)`, `is_sorted_by_key(FnMut(&T)->K, K: PartialOrd)` over `self.entries`.
++4. `src/set.rs` — in `impl<T, S> IndexSet<T, S>` block at line ~897 (with `sort_by`) add the three, delegating to `self.as_slice()`.
++5. `RELEASES.md` — add changelog entry under a new/unreleased version (doc-only, not in ANSWER.json).
++
++Design note: slice-level impl is the single implementation; map/set wrappers are one-liners. Avoids duplicating logic and gives `Slice` parity with std slice API. Alternative (skip Slice, impl directly over `as_entries()` in map.rs/set.rs) is smaller (2 files) — acceptable if Slice parity not wanted.
++
++## Tests (test files; not in ANSWER.json)
++- `src/map/tests.rs`, `src/set/tests.rs` (existing in-crate test modules):
++  - empty, single, sorted, unsorted, equal adjacent (non-strict -> true).
++  - `is_sorted_by` with reversed comparator; on map, comparator using values only and keys only; short-circuit (counter closure stops at first violation).
++  - `is_sorted_by_key` on map (key fn using value) and set; key fn call count == len.
++  - NaN floats: `is_sorted` false for `[1.0, NaN]` (PartialOrd semantics).
++  - Consistency check vs std: `m.iter().collect::<Vec<_>>().is_sorted()`-style via manual windows; and `sort()` then `is_sorted()` is true for random inputs (`quickcheck` is already a dev-dep if present; otherwise fixed cases).
++  - Slice-level: `m.as_slice().is_sorted()`, `s.as_slice().is_sorted()`, and subrange via `get_range`.
++- Run: `cargo test`, `cargo test --no-default-features`, `cargo +1.63 check` (MSRV), `cargo doc`.

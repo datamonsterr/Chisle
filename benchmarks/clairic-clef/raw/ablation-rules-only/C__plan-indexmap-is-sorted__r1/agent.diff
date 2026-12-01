@@ -1,0 +1,44 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c39381
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..b6015ba
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,31 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` for IndexMap / IndexSet
++
++## Constraints
++- MSRV 1.63; `slice::is_sorted*` stable only in 1.82. Do not call them. Implement via `windows(2)` / iterator pairs.
++- No new deps, no API outside the three methods per type.
++
++## Semantics (match std)
++- `is_sorted()`: `K: PartialOrd` (map, keys only) / `T: PartialOrd` (set). True for len 0 or 1. Uses `a <= b` (`partial_cmp` is `Some(Less|Equal)`); NaN-like incomparable => false.
++- `is_sorted_by(f)`: map `F: FnMut(&K,&V,&K,&V) -> bool` (same shape as `sort_by`'s four-arg comparator but returning bool, like std's `is_sorted_by`); set `F: FnMut(&T,&T) -> bool`. `f(a,b)` must be true for every adjacent pair.
++- `is_sorted_by_key(f)`: map `F: FnMut(&K,&V) -> S`, set `F: FnMut(&T) -> S`, `S: PartialOrd`. Compare adjacent keys with `<=`.
++- Map `is_sorted()` compares keys only (values need not be PartialOrd).
++
++## Steps
++1. `src/map/slice.rs`, `impl<K, V> Slice<K, V>` (next to `binary_search_by*`): add the three methods, core impl.
++   - `is_sorted_by`: `self.entries.windows(2).all(|w| f(&w[0].key,&w[0].value,&w[1].key,&w[1].value))` (short-circuits; empty/1 => true).
++   - `is_sorted`: `self.is_sorted_by(|k1,_,k2,_| k1 <= k2)` (K: PartialOrd).
++   - `is_sorted_by_key`: iterate entries, keep previous key via `FnMut` (call f once per element, as std does): `let mut it = self.entries.iter().map(|b| f(&b.key,&b.value)); let Some(mut prev)=it.next() else {return true}; it.all(|n| { let ok = prev <= n; prev = n; ok })`. (let-else needs 1.65; use `match`.)
++2. `src/map.rs`, `impl<K, V, S> IndexMap<K, V, S>` block holding `binary_search_by` (~l.1277, the one with `as_slice`): add three thin delegators `self.as_slice().is_sorted*(..)`, with docs and `#[inline]`.
++3. `src/set/slice.rs`, `impl<T> Slice<T>` (near `binary_search_by`, ~l.141): same three methods over `self.entries` and `&b.key`.
++4. `src/set.rs`, `impl<T, S> IndexSet<T, S>` block with `binary_search_by` (~l.1055): three delegators via `as_slice()`.
++5. Docs: rustdoc on each method referencing `slice::is_sorted*` and O(n) time. Add a line to `RELEASES.md` under a new/unreleased entry.
++6. No rayon/serde/borsh/arbitrary changes. No Cargo.toml change.
++
++## Files touched (non-test)
++src/map.rs, src/map/slice.rs, src/set.rs, src/set/slice.rs, RELEASES.md
++
++## Tests
++- `src/map/tests.rs`, `src/set/tests.rs` (unit): empty, single, sorted, unsorted, equal adjacent (non-strict sorted => true), insertion-order vs sorted after `sort_keys()`; `is_sorted_by` with reverse comparator; `is_sorted_by_key` on value (map) and on derived key; set with `f64` incl. NaN => false; short-circuit (closure call count stops at first failure); map `is_sorted` with non-PartialOrd values.
++- `tests/quick.rs` (quickcheck): for random map/set, `is_sorted()` == `vec.windows(2).all(|w| w[0] <= w[1])` and after `sort_keys()`/`sort()` it is true; same for by/by_key.
++- Slice variants: assert `map.as_slice().is_sorted*` agrees with map methods.
++- Run `cargo test`, `cargo test --no-default-features`, plus MSRV 1.63 `cargo check` in CI to confirm no use of std `is_sorted`.

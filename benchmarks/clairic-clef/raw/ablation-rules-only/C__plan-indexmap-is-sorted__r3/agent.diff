@@ -1,0 +1,39 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..bb03044
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/set.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..e619a7f
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,26 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` on IndexMap / IndexSet
++
++MSRV is 1.63; `slice::is_sorted*` needs 1.82, so implement by hand over `entries` (no std call, no MSRV bump).
++
++## Steps
++1. `src/map.rs`, in the `impl<K, V, S> IndexMap<K, V, S>` block next to `sort_by` / `sort_by_key` (no `Ord`/`Hash` bounds on the block; add `K: PartialOrd` / `T: PartialOrd` bounds on the methods where needed):
++   - `pub fn is_sorted(&self) -> bool where K: PartialOrd` – delegates to `is_sorted_by(|k1, _, k2, _| k1 <= k2)`. Per the std semantic, `is_sorted` on a map compares keys only (values are not `PartialOrd`-bound). Doc: order by key.
++   - `pub fn is_sorted_by<'a, F>(&'a self, cmp: F) -> bool where F: FnMut(&'a K, &'a V, &'a K, &'a V) -> bool` – std-style: closure returns `true` if the pair is in order. Impl: `self.as_entries().windows(2).all(|w| cmp(&w[0].key, &w[0].value, &w[1].key, &w[1].value))` (needs `mut cmp`). Empty/1-element -> true.
++   - `pub fn is_sorted_by_key<'a, F, T>(&'a self, mut sort_key: F) -> bool where F: FnMut(&'a K, &'a V) -> T, T: PartialOrd` – `is_sorted_by(|k1,v1,k2,v2| sort_key(k1,v1) <= sort_key(k2,v2))`. Compute each key once per element, not twice: iterate entries with a running previous key (`let mut prev = it.next().map(key)`; compare `prev <= cur`), mirroring std.
++   - Docs: O(n), short-circuit on first out-of-order pair.
++2. `src/set.rs`, in the `impl<T, S> IndexSet<T, S>` block next to `sort_by` / `sort_by_key`: same three methods, closures see values only (`FnMut(&'a T, &'a T) -> bool`, `FnMut(&'a T) -> K`). `is_sorted` needs `T: PartialOrd`. Use `self.as_entries()` (`Bucket.key` is the value).
++3. No change to `Slice` types, rayon, serde, or Cargo.toml (YAGNI; slice variants can follow). Add a RELEASES.md line under the next version (doc-only, optional).
++
++## Files touched
++- `src/map.rs` (IndexMap impl block)
++- `src/set.rs` (IndexSet impl block)
++- tests: `src/set/tests.rs`, `tests/tests.rs` (not counted as source)
++
++## Tests
++- Empty and single-element: all three return true.
++- Sorted, reverse-sorted, sorted with duplicates (`<=` true, strict-`<` closure false), one swap in the middle / at the end.
++- `is_sorted_by` map: comparator sees keys and values (e.g. sorted by value while keys unsorted -> true/false accordingly).
++- `is_sorted_by_key`: key fn on value; key fn called ≤ n times (counter) and short-circuits.
++- `PartialOrd` with NaN floats -> false (matches std).
++- Consistency: after `sort_by`/`sort_by_key`/`sort_keys`, the corresponding `is_sorted*` is true; property test in `tests/quick.rs` comparing against `Vec::windows` / `entries().is_sorted()` semantics on random maps/sets.
++- Run `cargo test`, `cargo test --all-features`, and check MSRV build (`cargo +1.63 check`) and `cargo doc`.

@@ -1,0 +1,42 @@
+{
+  "arm": "C",
+  "task": "ts-remeda-funnel-pending",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "fork_sha": "f826fcf79d2ac9af497fd5d7f07359158f9bd8ba",
+  "chisle_version": "3.14.2",
+  "frozen": "1bcdb0cd58bda52c8c22e13910a503ab54c574fb",
+  "started": "2026-12-01T08:11:09.487Z",
+  "duration_s": 143.7,
+  "exit_code": 0,
+  "timed_out": false,
+  "is_error": false,
+  "total_cost_usd": 0.2129233,
+  "usage": {
+    "input_tokens": 16,
+    "output_tokens": 3138,
+    "cache_creation_input_tokens": 37687,
+    "cache_read_input_tokens": 307633
+  },
+  "num_turns": 8,
+  "workers_ai": {
+    "calls": 2,
+    "input_tokens": 20053,
+    "cost_usd": 0.0048127199999999995
+  },
+  "cost_total_usd": 0.21773602,
+  "hidden_pass": true,
+  "suite_pass": true,
+  "pass": true,
+  "grade_attempts": {
+    "hidden": 1,
+    "suite": 1
+  },
+  "flaky": false,
+  "invalid": false,
+  "invalid_reasons": [],
+  "tests_reset": [
+    "restored packages/remeda/src/funnel.test-d.ts",
+    "restored packages/remeda/src/funnel.test.ts"
+  ]
+}

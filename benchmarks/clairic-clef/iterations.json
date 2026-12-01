@@ -1,0 +1,38 @@
+[
+  {
+    "iter": 0,
+    "commit": "a1a3539",
+    "raw_dir": "raw/baseline (arm C)",
+    "cost_per_task": 0.18811,
+    "pass_rate": 0.875,
+    "median_run_cost": 0.1551,
+    "spend_usd": 33.1198,
+    "note": "baseline C (pre-optimization). spend_usd = all benchmark spend before the loop: invalidated v0, superseded v1, current baseline A/B/C, aborted quota run, rules-only ablation"
+  },
+  {
+    "iter": 1,
+    "commit": "f826fcf79d2ac9af497fd5d7f07359158f9bd8ba",
+    "raw_dir": "raw/iter01",
+    "cost_per_task": 0.16420965499999998,
+    "pass_rate": 1,
+    "median_run_cost": 0.1626518,
+    "context_peak_median": 40947.5,
+    "tool_output_chars_median": 6190,
+    "llm_cost": {
+      "input": 0.000552,
+      "cache_write": 2.9816399999999996,
+      "cache_read": 0.429547,
+      "output": 0.5244800000000001,
+      "other": 0,
+      "all": 3.9362190000000004
+    },
+    "workers_ai_cost": {
+      "clef": 0.0024477599999999998,
+      "clef-flash": 0,
+      "clairic": 0.0023649599999999997,
+      "clairic-flash": 0
+    },
+    "spend_usd": 3.94103172,
+    "note": "ffabd73 search passthrough + stack-frame-only must-keep (d0a70cd reverted). Gain is pass rate (24/24), total spend flat; layer fired in 2/24 runs."
+  }
+]
