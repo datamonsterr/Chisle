@@ -1,0 +1,41 @@
+{
+  "id": "plan-indexmap-is-sorted",
+  "stack": "rust",
+  "shape": "plan",
+  "repo_url": "https://github.com/indexmap-rs/indexmap",
+  "license": "Apache-2.0 OR MIT",
+  "base_commit": "0f40489b1a6f6a4781ec45f6b30f6e8327b1b04c",
+  "fix_commit": "e4bb7d03b92ad7768fb26b5f062fefda6af0dc72",
+  "fix_subject": "Add `is_sorted`{,`_by`,`_by_key`}",
+  "issue_url": "",
+  "history": "squash",
+  "prompt": "Feature request: `IndexMap` and `IndexSet` should offer `is_sorted()`, `is_sorted_by(..)` and `is_sorted_by_key(..)`, working like the standard library's slice methods of the same names (for a map the comparator and key functions see keys and values, for a set only the values), so callers can check whether the collection is already sorted without first copying it. Do not implement this: write a plan only. Put the plan in PLAN.md at the repository root (the steps, the files and impl blocks you would touch, and how you would test it), and write ANSWER.json at the repository root, as {\"files\": [\"<repo-relative path of every non-test source file that needs to change>\"]}. Do not change any tracked file.",
+  "setup": [
+    "mkdir -p .cargo && cargo vendor vendor > .cargo/config.toml",
+    "cargo test --offline --no-run"
+  ],
+  "git_exclude": [
+    "/vendor/",
+    "/.cargo/",
+    "/target/",
+    "/Cargo.lock"
+  ],
+  "env": {
+    "CARGO_TARGET_DIR": "target",
+    "RUSTC_WRAPPER": ""
+  },
+  "suite_cmd": "cargo test --offline",
+  "hidden_files": [
+    ".bench/check.py",
+    ".bench/expected.json"
+  ],
+  "hidden_cmd": "python3 .bench/check.py",
+  "test_globs": [
+    "tests/**"
+  ],
+  "timeout_min": 30,
+  "leak_patterns": [
+    "e4bb7d0",
+    "Add `is_sorted`"
+  ]
+}

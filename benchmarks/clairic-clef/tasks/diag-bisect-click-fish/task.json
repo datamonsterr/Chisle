@@ -1,0 +1,47 @@
+{
+  "id": "diag-bisect-click-fish",
+  "stack": "python",
+  "shape": "diag-bisect",
+  "repo_url": "https://github.com/pallets/click",
+  "license": "BSD-3-Clause",
+  "base_commit": "bc36cd1a2b3bc18f401a98476154dbc5a2d212c9",
+  "fix_commit": "c3535905c77a29afc84861b29d3ad366ce5451bd",
+  "fix_subject": "Fix broken fish completion and multiline help string",
+  "issue_url": "",
+  "history": "keep:60",
+  "tag_map": {
+    "8.3.3": "d777956105fde08e01dd895dde2b86ccdf558d59",
+    "8.4.0": "c938ac0a9602350463bcac02a075900f45400cf8"
+  },
+  "prompt": "Shell completion for the fish shell is broken. The data click hands to the generated fish completion script for each candidate no longer describes one candidate with its optional description: the `plain` type word, the candidate value and its help text arrive as separate lines, so fish ends up offering garbage entries (the type word, the value and the help text each as a candidate) instead of the value with its description. This worked in click 8.3.3 and has been broken since 8.4.0; the repository history is available (this checkout is 8.5.0.dev). Find out which commit introduced the regression and which function is responsible. Do not fix anything and do not change any tracked file. Write your finding to ANSWER.json at the repository root, as {\"commit\": \"<full sha>\", \"file\": \"<repo-relative path>\", \"function\": \"<function or method name>\"}.",
+  "setup": [
+    "python3 -m venv --without-pip .venv",
+    "pip --python .venv/bin/python install -q pytest==9.0.2",
+    "V=$(sed -n 's/^version = \"\\(.*\\)\"/\\1/p' pyproject.toml | head -1); D=.venv/lib/python3.12/site-packages/click-$V.dist-info; mkdir -p $D && printf 'Metadata-Version: 2.1\\nName: click\\nVersion: %s\\n' \"$V\" > $D/METADATA"
+  ],
+  "git_exclude": [
+    ".venv/",
+    ".pytest_cache/",
+    "__pycache__/"
+  ],
+  "env": {
+    "PYTHONPATH": "src",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "suite_cmd": ".venv/bin/python -m pytest -q -p no:cacheprovider",
+  "hidden_files": [
+    ".bench/check.py",
+    ".bench/expected.json"
+  ],
+  "hidden_cmd": "python3 .bench/check.py",
+  "test_globs": [
+    "tests/**"
+  ],
+  "timeout_min": 30,
+  "leak_patterns": [
+    "c353590",
+    "b7e5fd4",
+    "Fix broken fish completion",
+    "Fix regression introduced in 8\\.4\\.0"
+  ]
+}

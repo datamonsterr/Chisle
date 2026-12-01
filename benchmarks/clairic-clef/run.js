@@ -303,7 +303,7 @@ async function runCell(cell, ctx) {
     put('grade-suite.txt', L.formatAttempts(suite.attempts));
     const grade = L.decideGrade(hid.result, suite.result);
 
-    const leak = L.scanLeaks(transcript, task, { chisleRoot: ROOT, templatesDir: ctx.opts.templatesDir });
+    const leak = L.scanLeaks(transcript, task, { chisleRoot: ROOT, templatesDir: ctx.opts.templatesDir, cacheDir: CACHE, cellRoot: root });
     const out = {
       arm, task: task.id, run, model: ctx.opts.model,
       fork_sha: arm === 'C' ? ctx.chisle.C.sha : null,

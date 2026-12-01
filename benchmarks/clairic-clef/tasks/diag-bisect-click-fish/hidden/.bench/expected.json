@@ -1,0 +1,9 @@
+{
+  "kind": "bisect",
+  "subject": "Fix: Ensure fish completion handles multiline help strings correctly",
+  "file": "src/click/shell_completion.py",
+  "functions": [
+    "format_completion"
+  ],
+  "culprit_original": "19fd4d6e18bc9fce451f92f422696b11169faa57"
+}

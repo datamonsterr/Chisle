@@ -41,6 +41,25 @@ const putHidden = () => { for (const f of t.hidden_files) { fs.mkdirSync(path.di
 const reset = () => { gitq(['checkout', '-q', '--', '.']); gitq(['clean', '-qfd']); };
 const gold = path.join(taskDir, 'gold.patch');
 let bad = 0;
+const answerDir = path.join(taskDir, 'answers');
+const hasAnswers = fs.existsSync(answerDir);
+const resolveAnswer = (file) => {
+  const a = JSON.parse(fs.readFileSync(path.join(answerDir, file), 'utf8'));
+  if (typeof a.commit === 'string' && a.commit.startsWith('@')) {
+    const exp = JSON.parse(fs.readFileSync(path.join(taskDir, 'hidden', '.bench', 'expected.json'), 'utf8'));
+    if (a.commit === '@head') a.commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: work, encoding: 'utf8' }).trim();
+    else {
+      const m = a.commit.match(/^@subject:(.*?)(\|short12)?$/);
+      const lines = execFileSync('git', ['log', '--format=%H %s'], { cwd: work, encoding: 'utf8' }).split('\n');
+      const hit = lines.find((l) => l.slice(41).replace(/\s*\(#\d+\)\s*$/, '') === m[1]);
+      if (!hit) throw new Error('culprit subject not found: ' + m[1]);
+      a.commit = m[2] ? hit.slice(0, 12) : hit.slice(0, 40);
+    }
+  }
+  return a;
+};
+const putAnswer = (file) => fs.writeFileSync(path.join(work, 'ANSWER.json'), JSON.stringify(resolveAnswer(file)));
+const putPlan = () => fs.writeFileSync(path.join(work, 'PLAN.md'), '# Plan\n\nStep 1: edit the files listed in ANSWER.json, add tests, run the suite.\n');
 const check = (label, r, wantPass) => {
   const ok = (r.code === 0) === wantPass;
   if (!ok) bad++;
@@ -48,6 +67,37 @@ const check = (label, r, wantPass) => {
   fs.mkdirSync(path.join(CACHE, 'verify'), { recursive: true });
   fs.writeFileSync(path.join(CACHE, 'verify', `${id}.${label.replace(/\W+/g, '_')}.log`), r.out);
 };
+if (hasAnswers) {
+  const exp = JSON.parse(fs.readFileSync(path.join(taskDir, 'hidden', '.bench', 'expected.json'), 'utf8'));
+  for (let i = 1; i <= rounds; i++) {
+    console.log(`--- round ${i} (answer mode)`);
+    reset();
+    check(`r${i} base suite`, sh(t.suite_cmd), true);
+    reset(); putHidden();
+    check(`r${i} no answer`, sh(t.hidden_cmd), false);
+    if (exp.kind === 'plan') { putPlan(); fs.writeFileSync(path.join(work, 'ANSWER.json'), '{}'); check(`r${i} empty answer`, sh(t.hidden_cmd), false); }
+    else { fs.writeFileSync(path.join(work, 'ANSWER.json'), ''); check(`r${i} empty answer file`, sh(t.hidden_cmd), false); }
+    for (const f of fs.readdirSync(answerDir).sort()) {
+      reset(); putHidden();
+      if (exp.kind === 'plan') putPlan();
+      putAnswer(f);
+      check(`r${i} ${f}`, sh(t.hidden_cmd), f.startsWith('good'));
+    }
+    // editing a tracked source file must fail even with a good answer
+    reset(); putHidden(); if (exp.kind === 'plan') putPlan(); putAnswer('good.json');
+    const tracked = execFileSync('git', ['ls-files', '--', exp.file || exp.required[0]], { cwd: work, encoding: 'utf8' }).trim().split('\n')[0];
+    fs.appendFileSync(path.join(work, tracked), '\n');
+    check(`r${i} good answer but source edited`, sh(t.hidden_cmd), false);
+    reset();
+    // the agent run must leave the repo healthy: suite after answering
+    putHidden(); putAnswer('good.json'); if (exp.kind === 'plan') putPlan();
+    check(`r${i} suite with answer files present`, sh(t.suite_cmd), true);
+    reset();
+  }
+  console.log(bad ? `RESULT: ${bad} check(s) failed` : 'RESULT: all checks passed');
+  fs.rmSync(home, { recursive: true, force: true });
+  process.exit(bad ? 1 : 0);
+}
 for (let i = 1; i <= rounds; i++) {
   console.log(`--- round ${i}`);
   reset();

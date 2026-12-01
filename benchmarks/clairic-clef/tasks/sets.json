@@ -4,10 +4,14 @@
     "py-click-show-envvar",
     "js-dayjs-updatelocale",
     "ts-remeda-funnel-pending",
-    "rs-serde-json-wtf8"
+    "rs-serde-json-wtf8",
+    "diag-bisect-click-fish",
+    "diag-rootcause-dayjs-utcoffset",
+    "plan-indexmap-is-sorted"
   ],
   "holdout": [
     "holdout-js-commander-helpgroup",
-    "holdout-py-werkzeug-float"
+    "holdout-py-werkzeug-float",
+    "holdout-diag-bisect-werkzeug-headers"
   ]
 }
