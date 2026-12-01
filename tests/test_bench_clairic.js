@@ -407,7 +407,7 @@ test('buildReport: C vs baseline A and B', () => {
 
 // ── cost breakdown / context metrics ─────────────────────────────────────────
 const BD = require(path.join(B, 'breakdown.js'));
-const BASE = path.join(B, 'raw', 'baseline');
+const BASE = path.join(B, 'raw', 'baseline-v1-superseded'); // immutable archived cells; raw/baseline is re-run on re-freeze
 
 test('llmBreakdown reproduces total_cost_usd of A__py-click-show-envvar__r1 exactly', { skip: !fs.existsSync(path.join(BASE, 'A__py-click-show-envvar__r1', 'result.json')) && 'no baseline' }, () => {
   const result = JSON.parse(fs.readFileSync(path.join(BASE, 'A__py-click-show-envvar__r1', 'result.json'), 'utf8'));
