@@ -1,0 +1,7 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..69393da
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"commit": "2ea2e5301cf771e9d7290d7d3db0b1f7deae37df", "file": "src/click/shell_completion.py", "function": "format_completion"}

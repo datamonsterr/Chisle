@@ -1,0 +1,39 @@
+{
+  "arm": "C",
+  "task": "plan-indexmap-is-sorted",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "fork_sha": "a1a3539fd9621eb487a60424a5fd5cf4a751c8de",
+  "chisle_version": "3.14.2",
+  "frozen": "1bcdb0cd58bda52c8c22e13910a503ab54c574fb",
+  "started": "2026-12-01T08:03:06.696Z",
+  "duration_s": 31.2,
+  "exit_code": 0,
+  "timed_out": false,
+  "is_error": false,
+  "total_cost_usd": 0.1704022,
+  "usage": {
+    "input_tokens": 8,
+    "output_tokens": 2724,
+    "cache_creation_input_tokens": 32961,
+    "cache_read_input_tokens": 113022
+  },
+  "num_turns": 4,
+  "workers_ai": {
+    "calls": 2,
+    "input_tokens": 29248,
+    "cost_usd": 0.00701952
+  },
+  "cost_total_usd": 0.17742172,
+  "hidden_pass": false,
+  "suite_pass": true,
+  "pass": false,
+  "grade_attempts": {
+    "hidden": 3,
+    "suite": 1
+  },
+  "flaky": false,
+  "invalid": false,
+  "invalid_reasons": [],
+  "tests_reset": []
+}

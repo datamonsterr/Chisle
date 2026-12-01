@@ -1,0 +1,55 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c39381
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..2c09a9c
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,42 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` for IndexMap / IndexSet
++
++## Design
++- Semantics match `<[T]>::is_sorted*`: empty and single-element collections are sorted.
++  `is_sorted` uses `PartialOrd` (so NaN-like incomparable pairs -> `false`).
++- Signatures:
++  - Map: `is_sorted(&self) -> bool where K: PartialOrd`;
++    `is_sorted_by<'a, F>(&'a self, cmp: F) -> bool where F: FnMut(&'a K, &'a V, &'a K, &'a V) -> bool`;
++    `is_sorted_by_key<'a, F, T>(&'a self, sort_key: F) -> bool where F: FnMut(&'a K, &'a V) -> T, T: PartialOrd`.
++    The `_by` closure returns `bool` like std's `is_sorted_by` (true means "a <= b"), taking
++    key and value of both entries, consistent with the existing `sort_by` argument shape.
++  - Set: `is_sorted(&self) where T: PartialOrd`; `is_sorted_by(&self, F: FnMut(&T,&T)->bool)`;
++    `is_sorted_by_key(&self, F: FnMut(&T)->K, K: PartialOrd)`.
++- MSRV is 1.63 (Cargo.toml) while `slice::is_sorted*` needs 1.82, so do NOT delegate to std.
++  Implement manually in the `Slice` types with a pairwise loop (iterate `self.entries`, keep the
++  previous element/key; for `_by_key` compute each key once, as std does).
++- Put the real logic on the `Slice` types (`as_slice()` already exists), and have
++  `IndexMap`/`IndexSet` delegate via `self.as_slice().is_sorted*(..)`, mirroring how
++  `binary_search_by_key` / `partition_point` are already structured.
++- Mapping to inherent methods means no new trait/feature flags; it is purely additive (no semver break).
++
++## Files and impl blocks
++1. `src/map/slice.rs` — `impl<K, V> Slice<K, V>` (the block holding `binary_search_by*`, `partition_point`, ~line 230-270):
++   add `is_sorted`, `is_sorted_by`, `is_sorted_by_key` with docs and doctests.
++2. `src/set/slice.rs` — `impl<T> Slice<T>` (same block, ~line 140-175): add the three set versions.
++3. `src/map.rs` — the `impl<K, V, S> IndexMap<K, V, S>` block with the sorting methods
++   (`sort_by`, `binary_search_by_key`, `partition_point`, ~line 1102-1330): add three delegating methods.
++4. `src/set.rs` — `impl<T, S> IndexSet<T, S>` block with sorting methods (~line 897-1100): add three delegating methods.
++5. `RELEASES.md` — add an entry under the next unreleased version (docs only, optional but conventional).
++
++No changes needed to rayon/serde/etc.
++
++## Tests
++- Doctests on each new method (sorted, unsorted, empty, by-key).
++- Unit tests in `tests/tests.rs` (or `src/map.rs`/`src/set.rs` test modules): empty, one element, sorted,
++  unsorted, equal elements (non-strict), `_by` with reversed comparator, `_by_key` on values (map) and
++  on a derived key (set), and a map whose keys are sorted but values aren't (and vice versa).
++- Property test in `tests/quick.rs`: for random `Vec`s, `IndexSet::from_iter(v).is_sorted()` equals
++  the manual check over the deduplicated order; after `sort()` / `sort_by_key` it is true;
++  map `is_sorted_by_key(|_, v| v)` agrees with `Vec` reference computed by `windows(2)`.
++- Float check: set of `f64` with NaN -> `is_sorted()` is false, matching std.
++- Run `cargo test --all-features`, and build with the MSRV toolchain (1.63) to confirm no std `is_sorted` use.

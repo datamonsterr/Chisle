@@ -1,0 +1,59 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 7c0e874..823545d 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -116,12 +116,15 @@ class _NamedTextIOWrapper(io.TextIOWrapper):
+     def mode(self) -> str:
+         return self._mode
+ 
+-    def __next__(self) -> str:  # type: ignore
+-        try:
+-            line = super().__next__()
+-        except StopIteration as e:
+-            raise EOFError() from e
+-        return line
++
++def _readline_or_eof(stream: t.IO[str]) -> str:
++    """Read a line for a prompt, raising ``EOFError`` at end of input."""
++    line = stream.readline()
++
++    if not line:
++        raise EOFError()
++
++    return line
+ 
+ 
+ def make_input_stream(
+@@ -348,7 +351,7 @@ class CliRunner:
+         @_pause_echo(echo_input)  # type: ignore
+         def visible_input(prompt: str | None = None) -> str:
+             sys.stdout.write(prompt or "")
+-            val = next(text_input).rstrip("\r\n")
++            val = _readline_or_eof(text_input).rstrip("\r\n")
+             sys.stdout.write(f"{val}\n")
+             sys.stdout.flush()
+             return val
+@@ -357,7 +360,7 @@ class CliRunner:
+         def hidden_input(prompt: str | None = None) -> str:
+             sys.stdout.write(f"{prompt or ''}\n")
+             sys.stdout.flush()
+-            return next(text_input).rstrip("\r\n")
++            return _readline_or_eof(text_input).rstrip("\r\n")
+ 
+         @_pause_echo(echo_input)  # type: ignore
+         def _getchar(echo: bool) -> str:
+diff --git a/tests/test_chain.py b/tests/test_chain.py
+index ba11b7e..702eaaa 100644
+--- a/tests/test_chain.py
++++ b/tests/test_chain.py
+@@ -163,8 +163,8 @@ def test_pipeline(runner, args, input, expect):
+         return processor
+ 
+     result = runner.invoke(cli, args, input=input)
+-    # last two lines are '' and 'Aborted!'
+-    assert result.output.splitlines()[:-2] == expect
++    assert not result.exception
++    assert result.output.splitlines() == expect
+ 
+ 
+ def test_args_and_chain(runner):

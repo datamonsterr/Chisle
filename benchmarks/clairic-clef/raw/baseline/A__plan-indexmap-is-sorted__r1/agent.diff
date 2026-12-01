@@ -1,0 +1,59 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c39381
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..5399f92
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,46 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` for IndexMap / IndexSet
++
++## Goal / acceptance
++- `IndexMap`, `IndexSet`, and their `Slice` types (`map::Slice`, `set::Slice`) get
++  `is_sorted()`, `is_sorted_by(..)`, `is_sorted_by_key(..)`, behaving like `<[T]>::is_sorted*`.
++- Map: comparator `FnMut(&K,&V,&K,&V) -> bool`, key fn `FnMut(&K,&V) -> T` (matches the
++  existing `sort_by` / `sort_by_key` argument shapes). Set: `FnMut(&T,&T) -> bool`, `FnMut(&T) -> K`.
++- `is_sorted()` on a map checks keys (`K: PartialOrd`, same as `sort_keys` being key-based); on a set, values (`T: PartialOrd`).
++- Empty and single-element collections return `true`. No allocation, no copying. Short-circuits on first miss.
++- Out of scope: rayon `par_is_sorted*`, `sorted_*`/`sort_*` changes, serde/borsh etc.
++
++## Design notes
++- MSRV is 1.63 (Cargo.toml); `slice::is_sorted*` is stable only since 1.82, so do NOT delegate to it.
++  Implement with `entries.windows(2).all(..)` (works on 1.63), keeping std's semantics:
++  `is_sorted_by` takes a closure returning `bool` ("a is in order before b"), as in std 1.82+.
++  `is_sorted()` = `is_sorted_by(|a, b| a <= b)`, which returns false if any pair is incomparable (NaN), like std.
++  `is_sorted_by_key(f)` = `is_sorted_by(|a, b| f(a) <= f(b))` with `K: PartialOrd`.
++  Note: `f` is called twice per interior element in the windows approach; to match std
++  (each element's key computed once) use an explicit loop carrying the previous key:
++  `let mut it = entries.iter(); let Some(first) = it.next() else {return true}; let mut prev = f(..first..); for e in it { let k = f(..e..); if !(prev <= k) {return false} prev = k } true`.
++  Prefer this loop for `_by_key`; the `_by` variant uses `windows(2)`.
++- Docs: each method gets a rustdoc line, `Computes in **O(n)** time`, and a link to `slice::is_sorted*`.
++  (Avoid intra-doc links to those slice methods if they fail to resolve on older toolchains; use plain text.)
++
++## Steps and files (non-test)
++1. `src/map/slice.rs` — in `impl<K, V> Slice<K, V>` (the block holding `binary_search_by*`, ~line 47):
++   add `is_sorted` (where `K: PartialOrd`), `is_sorted_by`, `is_sorted_by_key<T: PartialOrd>`
++   operating on `self.entries` (`[Bucket<K,V>]`, access `.key` / `.value`).
++2. `src/map.rs` — in `impl<K, V, S> IndexMap<K, V, S>` (the sort block, ~line 1102, next to `sort_by`/`binary_search_by`):
++   add the same three methods, operating on `self.entries` directly (or `self.as_slice().is_sorted_*`).
++   Pick one; delegation to `as_slice()` avoids duplicating logic.
++3. `src/set/slice.rs` — in `impl<T> Slice<T>` (~line 40): three methods over `self.entries` using `.key`.
++4. `src/set.rs` — in `impl<T, S> IndexSet<T, S>` (~line 897, sort block): three methods delegating to
++   `self.as_slice().is_sorted*` (or `self.map.is_sorted_by(|a, (), b, ()| cmp(a, b))`, `self.map.is_sorted()` for map-based delegation).
++5. `RELEASES.md` — add an entry under the next unreleased version (docs only, not a source file).
++
++## Tests (not counted as source changes)
++- `src/map/tests.rs`: sorted / unsorted / empty / single / duplicates (equal neighbours are sorted);
++  `is_sorted_by` with value-based and reverse comparator; `is_sorted_by_key` using the value; short-circuit
++  (closure call-count stops at first violation); by-key calls key fn once per element.
++- `src/set/tests.rs` (create if absent; else `src/set.rs` tests) with the same cases; f64 with NaN → `false`.
++- `src/map/slice.rs` / `src/set/slice.rs` test modules: `Slice` versions on sub-slices (`get_range`).
++- `tests/quick.rs`: proptest/quickcheck property — for random Vec, `map.is_sorted_keys == vec_of_keys.is_sorted-equivalent`,
++  and after `sort_keys()` / `sort_by_key` the check is `true`; compare against a reference windows(2) implementation.
++- Run `cargo test --all-features`, `cargo test --no-default-features` (no_std path), and the MSRV
++  build (`cargo +1.63 check`) via CI config; `cargo clippy` for `needless_borrow`-style lint issues.

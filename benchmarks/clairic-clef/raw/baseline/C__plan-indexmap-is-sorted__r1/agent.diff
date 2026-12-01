@@ -1,0 +1,39 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c9f40d
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs", "RELEASES.md"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..a072197
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,26 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` for IndexMap / IndexSet
++
++## Constraints
++- MSRV 1.63; `slice::is_sorted*` stable only in 1.82 -> cannot delegate to std. Implement manually over `entries.windows(2)` / iterators.
++- Semantics match std: empty/1-elem => true; `is_sorted` needs `PartialOrd` (`a <= b` per adjacent pair, i.e. `partial_cmp` not `None`/`Greater`); `_by` closure returns `bool` ("a is in order before b"); `_by_key` needs `K: PartialOrd`.
++- Read-only, O(n), no allocation. No new deps.
++
++## Steps / files
++1. `src/map/slice.rs` — `impl<K, V> Slice<K, V>` (next to `binary_search_*`, ~l.239-260). Core impl:
++   - `is_sorted(&self) where K: PartialOrd` -> `self.is_sorted_by(|(k1,_),(k2,_)| k1 <= k2)`
++     (keys only, like `binary_search_keys`/`sort_keys`; note: std-style "is_sorted" on map = by key. Document that.)
++   - `is_sorted_by<'a, F>(&'a self, mut cmp: F) -> bool where F: FnMut((&'a K,&'a V),(&'a K,&'a V)) -> bool`
++     -> `self.entries.windows(2).all(|w| cmp((&w[0].key,&w[0].value),(&w[1].key,&w[1].value)))`
++   - `is_sorted_by_key<'a, F, T>(&'a self, mut sort_key: F) -> bool where F: FnMut(&'a K,&'a V) -> T, T: PartialOrd`
++     -> compare successive keys via iterator `map` + `windows`-free pair loop (keep previous key; one call of `sort_key` per element, as std).
++2. `src/map.rs` — `impl<K, V, S> IndexMap<K, V, S>` block containing `sort_*`/`binary_search_*` (~l.1102-1300): add the three methods as thin `#[inline]` wrappers calling `self.as_slice().is_sorted*(..)`, same signature + docs. (No `S: BuildHasher` bound needed.)
++3. `src/set/slice.rs` — `impl<T> Slice<T>` (~l.141-160): `is_sorted() where T: PartialOrd`, `is_sorted_by(FnMut(&'a T,&'a T)->bool)`, `is_sorted_by_key(FnMut(&'a T)->K, K: PartialOrd)` over `self.entries` (`Bucket<T>`; use `.key`).
++4. `src/set.rs` — `impl<T, S> IndexSet<T, S>` block with `sort_*`/`binary_search_*` (~l.939-1100): thin wrappers to `as_slice()`.
++5. `RELEASES.md` — add entry under next unreleased version.
++(No change to lib.rs, rayon, or other files. Docs: mention `slice::is_sorted*` links, note MSRV-compatible impl.)
++
++## Tests (test files only, not in ANSWER.json)
++- `src/map/tests.rs`: empty, single, sorted, unsorted, equal-adjacent (non-strict ok), descending via `is_sorted_by(|a,b| a.0 >= b.0)`, `is_sorted_by` using values (`a.1 <= b.1`), `is_sorted_by_key` with key fn over key and over value; after `sort_keys()` => true; also via `as_slice()`; NaN floats (`f64` keys) => false for `is_sorted`.
++- `src/set/tests.rs`: same set of cases; `sort()` then assert true.
++- Check that `sort_by_key(f)` followed by `is_sorted_by_key(f)` is true (property check, optionally in `tests/quick.rs` with quickcheck: result equals `Vec::windows` reference).
++- Verify: `cargo test`, `cargo test --no-default-features`, `cargo +1.63 check` (MSRV), `cargo doc`.

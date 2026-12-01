@@ -1,0 +1,32 @@
+diff --git a/src/plugin/updateLocale/index.js b/src/plugin/updateLocale/index.js
+index 7126f7e..4457ab6 100644
+--- a/src/plugin/updateLocale/index.js
++++ b/src/plugin/updateLocale/index.js
+@@ -1,3 +1,14 @@
++const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v)
++
++const merge = (target, source) => {
++  const result = { ...target }
++  Object.keys(source).forEach((k) => {
++    result[k] = isPlainObject(source[k]) && isPlainObject(target[k]) ?
++      merge(target[k], source[k]) : source[k]
++  })
++  return result
++}
++
+ export default (option, Dayjs, dayjs) => {
+   dayjs.updateLocale = function (locale, customConfig) {
+     const localeList = dayjs.Ls
+@@ -5,9 +16,10 @@ export default (option, Dayjs, dayjs) => {
+     if (!localeConfig) return
+     const customConfigKeys = customConfig ? Object.keys(customConfig) : []
+     customConfigKeys.forEach((c) => {
+-      localeConfig[c] = customConfig[c]
++      const value = customConfig[c]
++      localeConfig[c] = isPlainObject(value) && isPlainObject(localeConfig[c]) ?
++        merge(localeConfig[c], value) : value
+     })
+     return localeConfig // eslint-disable-line consistent-return
+   }
+ }
+-

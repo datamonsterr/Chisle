@@ -1,0 +1,8 @@
+=== attempt 1 (exit 1) ===
+FAIL: missing files: src/map/slice.rs, src/set/slice.rs
+
+=== attempt 2 (exit 1) ===
+FAIL: missing files: src/map/slice.rs, src/set/slice.rs
+
+=== attempt 3 (exit 1) ===
+FAIL: missing files: src/map/slice.rs, src/set/slice.rs

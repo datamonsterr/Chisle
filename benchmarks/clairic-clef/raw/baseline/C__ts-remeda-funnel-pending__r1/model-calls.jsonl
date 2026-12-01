@@ -1,0 +1,2 @@
+{"ts":"2026-12-01T07:52:40.659Z","model":"clef","purpose":"select-clef","input_tokens":13594,"cost_usd":0.00326256,"ms":1855,"ok":true,"reason":null}
+{"ts":"2026-12-01T07:52:43.353Z","model":"clairic","purpose":"select-clairic","input_tokens":25845,"cost_usd":0.0062028,"ms":4502,"ok":true,"reason":null}

@@ -1,0 +1,53 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index 9cf05a9..2c305a2 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3268,10 +3268,19 @@ class Option(Parameter):
+             value = value()
+         return value
+ 
++    def _envvar_names(self) -> tuple[str, ...]:
++        if not self.envvar:
++            return ()
++        if isinstance(self.envvar, str):
++            return (self.envvar,)
++        return tuple(str(d) for d in self.envvar if d)
++
+     def get_error_hint(self, ctx: Context | None) -> str:
+         result = super().get_error_hint(ctx)
+-        if self.show_envvar and self.envvar is not None:
+-            result += f" (env var: '{self.envvar}')"
++        if self.show_envvar:
++            names = self._envvar_names()
++            if names:
++                result += " (env var: {})".format(", ".join(f"'{n}'" for n in names))
+         return result
+ 
+     def _parse_decls(
+@@ -3437,21 +3446,18 @@ class Option(Parameter):
+         extra: types.OptionHelpExtra = {}
+ 
+         if self.show_envvar:
+-            envvar = self.envvar
++            envvar = self._envvar_names()
+ 
+-            if envvar is None:
++            if not envvar:
+                 if (
+                     self.allow_from_autoenv
+                     and ctx.auto_envvar_prefix is not None
+                     and self.name
+                 ):
+-                    envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
++                    envvar = (f"{ctx.auto_envvar_prefix}_{self.name.upper()}",)
+ 
+-            if envvar is not None:
+-                if isinstance(envvar, str):
+-                    extra["envvars"] = (envvar,)
+-                else:
+-                    extra["envvars"] = tuple(str(d) for d in envvar)
++            if envvar:
++                extra["envvars"] = envvar
+ 
+         # Temporarily enable resilient parsing to avoid type casting
+         # failing for the default. Might be possible to extend this to

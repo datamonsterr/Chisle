@@ -1,0 +1,72 @@
+diff --git a/src/read.rs b/src/read.rs
+index 6b5abdc..84ed45e 100644
+--- a/src/read.rs
++++ b/src/read.rs
+@@ -899,7 +899,15 @@ fn parse_unicode_escape<'de, R: Read<'de>>(
+     scratch: &mut Vec<u8>,
+ ) -> Result<()> {
+     let n = tri!(read.decode_hex_escape());
++    parse_unicode_escape_from(read, validate, scratch, n)
++}
+ 
++fn parse_unicode_escape_from<'de, R: Read<'de>>(
++    read: &mut R,
++    validate: bool,
++    scratch: &mut Vec<u8>,
++    n: u16,
++) -> Result<()> {
+     // Non-BMP characters are encoded as a sequence of two hex
+     // escapes, representing UTF-16 surrogates. If deserializing a
+     // utf-8 string the surrogates are required to be paired,
+@@ -951,7 +959,17 @@ fn parse_unicode_escape<'de, R: Read<'de>>(
+     let n2 = tri!(read.decode_hex_escape());
+ 
+     if n2 < 0xDC00 || n2 > 0xDFFF {
+-        return error(read, ErrorCode::LoneLeadingSurrogateInHexEscape);
++        if validate {
++            return error(read, ErrorCode::LoneLeadingSurrogateInHexEscape);
++        }
++        // Lone leading surrogate; n2 is an independent escape.
++        push_wtf8_codepoint(n1 as u32, scratch);
++        if n2 >= 0xD800 && n2 <= 0xDBFF {
++            // Another leading surrogate: restart with it.
++            return parse_unicode_escape_from(read, validate, scratch, n2);
++        }
++        push_wtf8_codepoint(n2 as u32, scratch);
++        return Ok(());
+     }
+ 
+     // This value is in range U+10000..=U+10FFFF, which is always a
+diff --git a/tests/test.rs b/tests/test.rs
+index 9f21595..0f0d683 100644
+--- a/tests/test.rs
++++ b/tests/test.rs
+@@ -1730,8 +1730,8 @@ fn test_byte_buf_de_lone_surrogate() {
+     let res = from_str::<ByteBuf>(r#""\ud83c\u""#);
+     assert!(res.is_err());
+ 
+-    let res = from_str::<ByteBuf>(r#""\ud83c\ud83c""#);
+-    assert!(res.is_err());
++    let v: ByteBuf = from_str(r#""\ud83c\ud83c""#).unwrap();
++    assert_eq!(v, ByteBuf::from(vec![237, 160, 188, 237, 160, 188]));
+ }
+ 
+ #[cfg(feature = "raw_value")]
+@@ -2516,3 +2516,17 @@ fn test_control_character_search() {
+         "control character (\\u0000-\\u001F) found while parsing a string at line 1 column 2",
+     )]);
+ }
++
++#[test]
++fn test_lone_leading_surrogate_followed_by_escape() {
++    let cases: &[(&str, &[u8])] = &[
++        (r#""\ud83c\u0061""#, &[237, 160, 188, 97]),
++        (r#""\ud83c\u0080""#, &[237, 160, 188, 194, 128]),
++        (r#""\ud83c\ud83c\udc00""#, &[237, 160, 188, 240, 159, 128, 128]),
++        (r#""\ud83c\udc00""#, &[240, 159, 128, 128]),
++    ];
++    for (s, want) in cases {
++        let b: ByteBuf = serde_json::from_str(s).unwrap();
++        assert_eq!(&b[..], *want, "{}", s);
++    }
++}

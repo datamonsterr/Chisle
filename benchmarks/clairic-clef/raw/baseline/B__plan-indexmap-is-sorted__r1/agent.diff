@@ -1,0 +1,47 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c39381
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..30145cb
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,34 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key`
++
++## Constraint
++MSRV is 1.63 (`Cargo.toml`); `<[T]>::is_sorted*` stabilised in 1.82. Do not call
++std's; implement by hand over `self.entries` (no_std-safe, no new deps).
++
++## Semantics (match std)
++- `is_sorted()`: `a <= b` for each adjacent pair (`PartialOrd`; `false` if any pair is incomparable). Empty/1 elem -> true.
++- `is_sorted_by(f)`: `f` returns `bool` (std's current signature), called on adjacent pairs.
++  Map: `FnMut(&K, &V, &K, &V) -> bool`. Set: `FnMut(&T, &T) -> bool`.
++- `is_sorted_by_key(f)`: `f(elem)` -> `K: PartialOrd`, then is_sorted on keys.
++  Map: `FnMut(&K, &V) -> T`. Set: `FnMut(&T) -> K`.
++- Map `is_sorted()` = keys only? std slice of `(K,V)` would compare tuples; for a map
++  use `K: PartialOrd, V: PartialOrd` on pairs? Decision: compare **keys then values via
++  `(k, v)` lexicographic**, consistent with `Slice: PartialOrd`. Document it. (Keys are
++  unique, so the value never decides; simply `K: PartialOrd` suffices -> use keys only, bound `K: PartialOrd`.)
++
++## Steps
++1. `src/map/slice.rs`, `impl<K, V> Slice<K, V>` (near `binary_search*`/`partition_point`, ~l.220-275):
++   add `is_sorted`, `is_sorted_by`, `is_sorted_by_key`. Core: iterate
++   `self.entries.windows(2)` (or `iter().zip(iter().skip(1))`) calling closure on `&a.key,&a.value,&b.key,&b.value`.
++   `is_sorted_by_key`: lazy via a running `prev` (key computed once per element).
++2. `src/set/slice.rs`, `impl<T> Slice<T>` (near `binary_search*`, ~l.122-160): same three, values = `&a.key`.
++3. `src/map.rs`, `impl<K, V, S> IndexMap<K, V, S>` containing `sort_by`/`as_slice` (~l.1102-1330):
++   add three thin wrappers: `self.as_slice().is_sorted*(..)`. Doc each, link `slice::is_sorted`.
++4. `src/set.rs`, `impl<T, S> IndexSet<T, S>` (~l.897-1101): same three wrappers.
++5. `RELEASES.md`: note new methods (optional, not source).
++6. No change to rayon/serde/etc.
++
++## Tests
++- `src/map/tests.rs`, `src/set/tests.rs` (inline unit tests): empty, single, sorted, unsorted,
++  equal neighbours, `is_sorted_by` with reversed comparator, `is_sorted_by_key` (key by value for map),
++  NaN (`f64` values) -> `is_sorted_by_key` false; after `sort_keys()`/`sort_by` -> true; also via `as_slice()`.
++- Check `cargo test`, `cargo build --no-default-features` (no_std), and MSRV 1.63 build.

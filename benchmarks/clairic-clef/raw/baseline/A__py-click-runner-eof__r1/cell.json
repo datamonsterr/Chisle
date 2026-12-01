@@ -1,0 +1,41 @@
+{
+  "arm": "A",
+  "task": "py-click-runner-eof",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "fork_sha": null,
+  "chisle_version": null,
+  "frozen": "1bcdb0cd58bda52c8c22e13910a503ab54c574fb",
+  "started": "2026-12-01T07:48:44.258Z",
+  "duration_s": 25.7,
+  "exit_code": 0,
+  "timed_out": false,
+  "is_error": false,
+  "total_cost_usd": 0.15715459999999998,
+  "usage": {
+    "input_tokens": 14,
+    "output_tokens": 2068,
+    "cache_creation_input_tokens": 28810,
+    "cache_read_input_tokens": 212066
+  },
+  "num_turns": 7,
+  "workers_ai": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cost_usd": 0
+  },
+  "cost_total_usd": 0.15715459999999998,
+  "hidden_pass": true,
+  "suite_pass": true,
+  "pass": true,
+  "grade_attempts": {
+    "hidden": 1,
+    "suite": 1
+  },
+  "flaky": false,
+  "invalid": false,
+  "invalid_reasons": [],
+  "tests_reset": [
+    "restored tests/test_chain.py"
+  ]
+}

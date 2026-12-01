@@ -1,0 +1,137 @@
+=== attempt 1 (exit 0) ===
+(node:3480865) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:3480863) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:3480866) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:3480879) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:3480867) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:3480864) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:3480873) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS test/comparison.test.js
+PASS test/plugin/isSameOrAfter.test.js
+PASS test/plugin/isSameOrBefore.test.js
+PASS test/plugin/isBetween.test.js
+PASS test/plugin/timezone.test.js
+PASS test/plugin/utc.test.js
+PASS test/plugin/customParseFormat.test.js
+PASS test/parse.test.js
+PASS test/plugin/objectSupport.test.js
+PASS test/plugin/utc-utcOffset.test.js
+PASS test/plugin/badMutable.test.js
+PASS test/plugin/isoWeek.test.js
+PASS test/display.test.js
+PASS test/plugin/relativeTime.test.js
+PASS test/plugin/advancedFormat.test.js
+PASS test/get-set.test.js
+PASS test/plugin/pluralGetSet.test.js
+PASS test/plugin/localeData.test.js
+PASS test/locale.test.js
+PASS test/plugin/duration.test.js
+PASS test/plugin/localizedFormat.test.js
+PASS test/plugin/calendar.test.js
+PASS test/plugin/preParsePostFormat.test.js
+PASS test/locale/be.test.js
+PASS test/plugin/devHelper.test.js
+PASS test/locale/sl.test.js
+PASS test/manipulate.test.js
+PASS test/locale/is.test.js
+PASS test/timezone.test.js
+PASS test/issues/issue2027.swapped-order.test.js
+PASS test/locale/it.test.js
+PASS test/issues/issue2027.correct-order.test.js
+PASS test/locale/sr-cyrl.test.js
+PASS test/locale/bn.test.js
+PASS test/locale/it-ch.test.js
+PASS test/locale/bg.test.js
+PASS test/locale/de.test.js
+PASS test/locale/ru.test.js
+PASS test/locale/sr.test.js
+PASS test/locale/bn-bd.test.js
+PASS test/locale/pl.test.js
+PASS test/locale/ar.test.js
+PASS test/plugin/quarterOfYear.test.js
+PASS test/locale/uk.test.js
+PASS test/plugin/weekday.test.js
+PASS test/plugin/negativeYear.test.js
+PASS test/utils.test.js
+PASS test/plugin/minMax.test.js
+PASS test/plugin/dayOfYear.test.js
+PASS test/locale/br.test.js
+PASS test/plugin/weekOfYear.test.js
+PASS test/locale/cs.test.js
+PASS test/locale/sk.test.js
+PASS test/locale/zh-hk.test.js
+PASS test/locale/fi.test.js
+PASS test/locale/hu.test.js
+PASS test/locale/ja.test.js
+PASS test/locale/sv-fi.test.js
+PASS test/locale/he.test.js
+PASS test/query.test.js
+PASS test/plugin/weekYear.test.js
+PASS test/plugin/arraySupport.test.js
+PASS test/locale/ku.test.js
+PASS test/plugin.test.js
+PASS test/locale/et.test.js
+PASS test/plugin/buddhistEra.test.js
+PASS test/plugin/bigIntSupport.test.js
+PASS test/plugin/isoWeeksInYear.test.js
+PASS test/locale/hr.test.js
+PASS test/locale/lt.test.js
+PASS test/locale/en.test.js
+PASS test/locale/ar-tn.test.js
+PASS test/locale/ar-ma.test.js
+PASS test/locale/ar-dz.test.js
+PASS test/locale/ar-kw.test.js
+PASS test/locale/ar-iq.test.js
+PASS test/locale/zh-cn.test.js
+PASS test/locale/zh-tw.test.js
+PASS test/locale/ar-sa.test.js
+PASS test/locale/ar-ly.test.js
+PASS test/plugin/isTomorrow.test.js
+PASS test/locale/sv.test.js
+PASS test/locale/zh.test.js
+PASS test/plugin/isLeapYear.test.js
+PASS test/plugin/toObject.test.js
+PASS test/plugin/isYesterday.test.js
+PASS test/constructor.test.js
+PASS test/plugin/isMoment.test.js
+PASS test/plugin/isToday.test.js
+PASS test/plugin/updateLocale.test.js
+  ● Console
+
+    console.warn node_modules/moment/moment.js:287
+      Deprecation warning: value provided is not in a recognized RFC2822 or ISO format. moment construction falls back to js Date(), which is not reliable across all browsers and versions. Non RFC2822/ISO date formats are discouraged. Please refer to http://momentjs.com/guides/#/warnings/js-date/ for more info.
+      Arguments: 
+      [0] _isAMomentObject: true, _isUTC: false, _useUTC: false, _l: undefined, _i: otherString, _f: undefined, _strict: undefined, _locale: [object Object]
+      Error: 
+          at hooks.createFromInputFallback (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/moment/moment.js:324:25)
+          at configFromString (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/moment/moment.js:2550:19)
+          at configFromInput (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/moment/moment.js:2993:13)
+          at prepareConfig (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/moment/moment.js:2976:13)
+          at createFromConfig (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/moment/moment.js:2943:44)
+          at createLocalOrUTC (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/moment/moment.js:3037:16)
+          at createLocal (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/moment/moment.js:3041:16)
+          at hooks (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/moment/moment.js:16:29)
+          at Object.<anonymous> (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/test/plugin/updateLocale.test.js:109:48)
+          at Object.asyncFn (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/jest-jasmine2/build/jasmine_async.js:82:37)
+          at /home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/jest-jasmine2/build/queue_runner.js:52:12
+          at new Promise (<anonymous>)
+          at mapper (/home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/jest-jasmine2/build/queue_runner.js:39:19)
+          at /home/agent/.cache/chisle-bench/runs/B__js-dayjs-updatelocale__r1-f21967ba/ws/node_modules/jest-jasmine2/build/queue_runner.js:73:82
+          at processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+PASS test/plugin/declarations.test.js
+PASS test/plugin/toArray.test.js
+PASS test/locale/keys.test.js
+
+Test Suites: 93 passed, 93 total
+Tests:       772 passed, 772 total
+Snapshots:   0 total
+Time:        6.185s
+Ran all test suites.

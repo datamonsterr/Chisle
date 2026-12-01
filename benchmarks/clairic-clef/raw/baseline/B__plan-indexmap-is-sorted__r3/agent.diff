@@ -1,0 +1,49 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c39381
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..6fe8f17
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,36 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` for IndexMap / IndexSet
++
++## Constraints
++- MSRV 1.63 (Cargo.toml). `[T]::is_sorted*` stable only in 1.82, so don't delegate to it. Implement over `entries` with `windows(2)` / iterator pairs.
++- Semantics match std: empty/1-element => true; `is_sorted_by` closure returns `bool` (true = pair `a, b` in order, i.e. `a <= b`); `is_sorted_by_key` compares `f(a) <= f(b)`; `is_sorted` needs `Ord`... std uses `PartialOrd`, so use `PartialOrd` (`a <= b`).
++- Closure args follow existing crate conventions: map => `(&K, &V, &K, &V)` for `by`, `(&K, &V) -> T` for `by_key`; set => `(&T, &T)` / `(&T) -> K`.
++- Core logic lives on `Slice`; `IndexMap`/`IndexSet` forward via `self.as_slice()` (same pattern as `binary_search_*`). No new allocation (no copy).
++
++## Steps / files
++
++1. `src/map/slice.rs` — in the main `impl<K, V> Slice<K, V>` block (next to `binary_search_by`, ~line 239), add:
++   - `pub fn is_sorted(&self) -> bool where K: PartialOrd` — keys only (std `is_sorted` on pairs would need `(K,V)` order; define as sorted by key, document it). Impl: `self.is_sorted_by(|a, _, b, _| a <= b)`.
++   - `pub fn is_sorted_by<'a, F>(&'a self, mut cmp: F) -> bool where F: FnMut(&'a K, &'a V, &'a K, &'a V) -> bool` — `self.entries.windows(2).all(|w| cmp(&w[0].key, &w[0].value, &w[1].key, &w[1].value))`.
++   - `pub fn is_sorted_by_key<'a, F, T>(&'a self, mut sort_key: F) -> bool where F: FnMut(&'a K, &'a V) -> T, T: PartialOrd` — `self.is_sorted_by(|k1, v1, k2, v2| sort_key(k1, v1) <= sort_key(k2, v2))`.
++   - Rustdoc each, mention O(n) time and link to `slice::is_sorted*`.
++
++2. `src/map.rs` — in `impl<K, V, S> IndexMap<K, V, S>` block holding `sort_by` / `binary_search_by` (~line 1102–1300, no `Hash/Eq` bounds), add the three methods forwarding to `self.as_slice()`, same signatures/docs. Place after `sort_by_cached_key`, before `binary_search_keys`.
++
++3. `src/set/slice.rs` — in `impl<T> Slice<T>` (~line 141, next to `binary_search_by`), add:
++   - `is_sorted(&self) where T: PartialOrd` -> `self.is_sorted_by(|a, b| a <= b)`.
++   - `is_sorted_by<'a, F>(&'a self, mut cmp: F) where F: FnMut(&'a T, &'a T) -> bool` -> `windows(2).all(|w| cmp(&w[0].key, &w[1].key))` (set Bucket stores value in `key`).
++   - `is_sorted_by_key<'a, F, K>(&'a self, mut sort_key: F) where F: FnMut(&'a T) -> K, K: PartialOrd`.
++
++4. `src/set.rs` — in `impl<T, S> IndexSet<T, S>` block with `sort_by` / `binary_search_by` (~line 897+), add the three forwarding methods via `self.as_slice()`.
++
++5. Optional: one-line entry in `RELEASES.md` under next version (docs only, not required).
++
++No changes to `lib.rs`, rayon, serde, or iterator modules; no new deps/features; `no_std` OK (`core` only).
++
++## Tests
++Add (test-only files, not part of the source change list):
++- `src/map/tests.rs`: `is_sorted` cases — empty, single, sorted keys, unsorted keys, equal keys can't occur but equal values via `_by_key` on value; `is_sorted_by` with descending comparator on keys and on values (verifies V is passed); `is_sorted_by_key` on `|_, v| v`; check results after `sort_by`/`sort_by_key` flip to true; closure arg order check (a before b) with a recording closure.
++- `src/set/tests.rs`: same for set (`is_sorted`, `_by` descending, `_by_key` e.g. `|x| -x`, empty/single, post-`sort` true).
++- Slice-level: call via `map.as_slice()` / `set.as_slice()` and via `&map[..]` ranges (subslice sortedness).
++- Optionally `tests/quick.rs`: proptest-style property: `map.is_sorted() == keys.is_sorted-equivalent (windows all <=)` on a Vec of random keys.
++- Run: `cargo test`, `cargo test --no-default-features`, `cargo test --all-features`; MSRV check `cargo +1.63 build` (CI has MSRV job) to confirm no use of post-1.63 std APIs; `cargo doc` for intra-doc links; `cargo fmt --check`.
