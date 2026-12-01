@@ -1,0 +1,1 @@
+{"commit": "@subject:Fix: Ensure fish completion handles multiline help strings correctly", "file": "README.md", "function": "FishComplete.format_completion"}

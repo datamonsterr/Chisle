@@ -1,0 +1,1 @@
+{"commit": "@subject:Fix: Ensure fish completion handles multiline help strings correctly|short12", "file": " ./SRC/CLICK/SHELL_COMPLETION.PY ", "function": "format_completion()"}

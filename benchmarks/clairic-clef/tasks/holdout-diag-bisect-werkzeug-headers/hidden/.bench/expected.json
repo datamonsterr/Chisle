@@ -1,0 +1,9 @@
+{
+  "kind": "bisect",
+  "subject": "inline annotations for datastructures",
+  "file": "src/werkzeug/datastructures/headers.py",
+  "functions": [
+    "__str__"
+  ],
+  "culprit_original": "0294d88b9c10fe079ecfe9e02129d52b1e95de54"
+}

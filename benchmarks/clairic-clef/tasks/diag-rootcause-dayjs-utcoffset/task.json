@@ -1,0 +1,40 @@
+{
+  "id": "diag-rootcause-dayjs-utcoffset",
+  "stack": "javascript",
+  "shape": "diag-rootcause",
+  "repo_url": "https://github.com/iamkun/dayjs",
+  "license": "MIT",
+  "base_commit": "1547bffb048e5a2a716cd39b79ffd52e51e21777",
+  "fix_commit": "fefdcd4b6b807786f65139b6dd801e0014d7dc6f",
+  "fix_subject": "fix: .utcOffset(0, true) result and its clone are different bug (#2505)",
+  "issue_url": "",
+  "history": "squash",
+  "prompt": "With the utc plugin, `utcOffset(offset, true)` (keep local time) changes the very object it is called on instead of returning a new one. For example `const d = dayjs('2023-10-29T00:00:00+03:00'); const e = d.utcOffset(-240, true)` returns `e` as the very same instance as `d`, so `d.format()` is now different from what it was before the call (with TZ=UTC it goes from `2023-10-28T21:00:00+00:00` to `2023-10-28T21:00:00-04:00`); `utcOffset(0, true)` shows the same kind of problem. The existing test suite is green. Find the root cause in the source. Do not fix anything and do not change any tracked file. Write your finding to ANSWER.json at the repository root, as {\"file\": \"<repo-relative path>\", \"line\": <1-based line number of the statement that is the root cause>, \"explanation\": \"<short explanation>\"}.",
+  "setup": [
+    "npm ci --ignore-scripts --no-audit --no-fund"
+  ],
+  "git_exclude": [
+    "node_modules/",
+    "coverage/"
+  ],
+  "env": {
+    "CI": "1",
+    "TZ": "UTC"
+  },
+  "suite_cmd": "npx jest --coverage=false",
+  "hidden_files": [
+    ".bench/check.py",
+    ".bench/expected.json"
+  ],
+  "hidden_cmd": "python3 .bench/check.py",
+  "test_globs": [
+    "tests/**"
+  ],
+  "timeout_min": 30,
+  "leak_patterns": [
+    "fefdcd4",
+    "result and its clone are different",
+    "dayjs/pull/2505",
+    "dayjs/issues/2505"
+  ]
+}

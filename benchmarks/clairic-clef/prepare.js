@@ -82,6 +82,25 @@ function build(id) {
     // explicit tags for releases that live on another branch: {"8.2.0": "<sha in window>"}
     for (const [name, sha] of Object.entries(t.tag_map || {})) git(dest, ['tag', '-f', name, map[sha]]);
   }
+  // diag-bisect tasks: record the template sha of the culprit commit (outside the template)
+  const expPath = path.join(TASKS, id, 'hidden', '.bench', 'expected.json');
+  if (fs.existsSync(expPath)) {
+    const exp = JSON.parse(fs.readFileSync(expPath, 'utf8'));
+    if (exp.culprit_original) {
+      const cu = exp.culprit_original;
+      let found = null;
+      for (const c of Object.keys(map)) {
+        const isAnc = (a, b) => { try { git(dest, ['merge-base', '--is-ancestor', a, b]); return true; } catch { return false; } };
+        if (!isAnc(cu, c)) continue;
+        let parent = null;
+        try { parent = git(dest, ['rev-parse', '--verify', `${c}^1`]); } catch {}
+        if (c === cu || !parent || !isAnc(cu, parent)) { found = c; break; }
+      }
+      if (!found) throw new Error('culprit commit not reachable inside the kept history');
+      fs.mkdirSync(path.join(CACHE, 'answers'), { recursive: true });
+      fs.writeFileSync(path.join(CACHE, 'answers', `${id}.json`), JSON.stringify({ id, culprit_original: cu, culprit_in_window: found, commit: map[found] }, null, 2));
+    }
+  }
   git(dest, ['update-ref', 'refs/heads/main', head]);
   fs.rmSync(path.join(dest, '.git', 'FETCH_HEAD'), { force: true });
   git(dest, ['reflog', 'expire', '--expire=now', '--all']);

@@ -1,0 +1,47 @@
+{
+  "id": "holdout-diag-bisect-werkzeug-headers",
+  "stack": "python",
+  "shape": "diag-bisect",
+  "repo_url": "https://github.com/pallets/werkzeug",
+  "license": "BSD-3-Clause",
+  "base_commit": "d1f60d68ac9788aec05712aca29867abd00d5cc3",
+  "fix_commit": "afc4ea7b5e969d501194d8acdc88025f877a5510",
+  "fix_subject": "fix str(request.headers)",
+  "issue_url": "https://github.com/pallets/werkzeug/issues/2985",
+  "history": "keep:80",
+  "tag_map": {
+    "3.0.0": "726eaa28593d859548da3477859c914732f012ef",
+    "3.1.0": "0d345ce8c6eb2aae3071f2d65c51250f0711608b"
+  },
+  "prompt": "`str(request.headers)` is always empty. For headers built from a WSGI environ, e.g. `EnvironHeaders({'CONTENT_LENGTH': '50', 'HTTP_HOST': 'test'})`, `str(headers)` returns just `'\\r\\n'` instead of `'Content-Length: 50\\r\\nHost: test\\r\\n\\r\\n'`. This worked in 3.0.0 and has been broken since 3.1.0; the repository history is available (this checkout is 3.1.1.dev). Find out which commit introduced the regression and which function is responsible. Do not fix anything and do not change any tracked file. Write your finding to ANSWER.json at the repository root, as {\"commit\": \"<full sha>\", \"file\": \"<repo-relative path>\", \"function\": \"<function or method name>\"}.",
+  "setup": [
+    "python3 -m venv --without-pip .venv",
+    "pip --python .venv/bin/python install -q pytest==9.0.2 pytest-timeout==2.4.0 markupsafe==3.0.3 ephemeral-port-reserve==1.1.4 cryptography==46.0.5 watchdog==6.0.0",
+    "V=$(sed -n 's/^version = \"\\(.*\\)\"/\\1/p' pyproject.toml | head -1); D=.venv/lib/python3.12/site-packages/werkzeug-$V.dist-info; mkdir -p $D && printf 'Metadata-Version: 2.1\\nName: werkzeug\\nVersion: %s\\n' \"$V\" > $D/METADATA",
+    "printf '../../../../src\\n' > .venv/lib/python3.12/site-packages/_src.pth"
+  ],
+  "git_exclude": [
+    ".venv/",
+    ".pytest_cache/",
+    "__pycache__/"
+  ],
+  "env": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "suite_cmd": ".venv/bin/python -m pytest -q -p no:cacheprovider --timeout=120",
+  "hidden_files": [
+    ".bench/check.py",
+    ".bench/expected.json"
+  ],
+  "hidden_cmd": "python3 .bench/check.py",
+  "test_globs": [
+    "tests/**"
+  ],
+  "timeout_min": 30,
+  "leak_patterns": [
+    "afc4ea7b",
+    "fix str\\(request\\.headers\\)",
+    "werkzeug/issues/2985",
+    "to always appear empty"
+  ]
+}

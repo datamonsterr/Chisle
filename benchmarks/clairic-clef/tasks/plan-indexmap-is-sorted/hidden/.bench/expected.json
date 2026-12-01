@@ -1,0 +1,10 @@
+{
+  "kind": "plan",
+  "required": [
+    "src/map.rs",
+    "src/map/slice.rs",
+    "src/set.rs",
+    "src/set/slice.rs"
+  ],
+  "max_extra": 3
+}
