@@ -60,5 +60,31 @@
     },
     "spend_usd": 3.87993624,
     "note": "5fd4319 trigger 2.5k chars, Clef-only below 12k"
+  },
+  {
+    "iter": 3,
+    "commit": "619aca695568ceafa27bfa36f6c8799ca128a0e8",
+    "raw_dir": "raw/iter03",
+    "cost_per_task": 0.18174155181818183,
+    "pass_rate": 0.9166666666666666,
+    "median_run_cost": 0.16176145,
+    "context_peak_median": 41466.5,
+    "tool_output_chars_median": 6928.5,
+    "llm_cost": {
+      "input": 0.000548,
+      "cache_write": 3.0338279999999997,
+      "cache_read": 0.4218791,
+      "output": 0.5332399999999998,
+      "other": 0,
+      "all": 3.9894950999999996
+    },
+    "workers_ai_cost": {
+      "clef": 0.00315936,
+      "clef-flash": 0,
+      "clairic": 0.005659679999999999,
+      "clairic-flash": 0
+    },
+    "spend_usd": 3.99831414,
+    "note": "619aca6 = iter1 + SessionStart batching note"
   }
 ]

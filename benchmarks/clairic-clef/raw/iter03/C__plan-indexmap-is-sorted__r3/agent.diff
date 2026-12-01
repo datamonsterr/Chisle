@@ -1,0 +1,47 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c39381
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..2e00cec
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,34 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` for IndexMap / IndexSet
++
++MSRV is 1.63; `slice::is_sorted*` stabilized in 1.82 -> cannot delegate to std. Implement by hand on `Slice`, delegate from the owning types (same pattern as `binary_search_by_key` / `partition_point`).
++
++## Signatures (match std semantics)
++Map (closures see key+value, like `iter()` items `(&K, &V)`):
++- `is_sorted(&self) -> bool where K: PartialOrd, V: PartialOrd` — compares `(&K, &V)` pairs lexicographically (key first, then value) via `PartialOrd`; requires `a <= b` for neighbors.
++- `is_sorted_by<'a, F>(&'a self, cmp: F) -> bool where F: FnMut((&'a K, &'a V), (&'a K, &'a V)) -> bool`
++- `is_sorted_by_key<'a, F, T>(&'a self, sort_key: F) -> bool where F: FnMut((&'a K, &'a V)) -> T, T: PartialOrd`
++
++Set (values only):
++- `is_sorted(&self) -> bool where T: PartialOrd`
++- `is_sorted_by<'a, F>(&'a self, cmp: F) -> bool where F: FnMut(&'a T, &'a T) -> bool`
++- `is_sorted_by_key<'a, F, K>(&'a self, sort_key: F) -> bool where F: FnMut(&'a T) -> K, K: PartialOrd`
++
++Semantics: empty / single element -> `true`; any NaN-style incomparable pair -> `false` (for `is_sorted`/`_by_key`, `a.partial_cmp(b)` must be `Some(Less | Equal)`, i.e. `a <= b`). `is_sorted_by_key` = `is_sorted_by` on mapped keys; compute each key once (iterate with a running previous key).
++
++## Steps / files
++1. `src/map/slice.rs` — in `impl<K, V> Slice<K, V>` (the block with `binary_search_by*`, `partition_point`, ~l.47-310) add the three methods with the real logic. Implement over `self.iter()` using a `prev` item loop (or `windows(2)` on `self.entries` mapped via `Bucket::refs`). `is_sorted_by_key` keeps previous key to avoid double calls. Doc comments: "See [`slice::is_sorted`] ... Computes in **O(n)** time", `#[must_use]` where appropriate.
++2. `src/map.rs` — in the `impl<K, V, S> IndexMap<K, V, S>` block holding `sort_by`/`binary_search_by_key`/`partition_point` (~l.1102+) add thin wrappers calling `self.as_slice().is_sorted*(..)`. Place them before `binary_search_by`.
++3. `src/set/slice.rs` — in `impl<T> Slice<T>` (~l.40) add the set versions, operating on `self.entries` / `Bucket.key` (`windows(2)` or iterator loop).
++4. `src/set.rs` — in `impl<T, S> IndexSet<T, S>` (~l.897 block with `sort_by`, `binary_search_by_key`) add wrappers delegating to `self.as_slice()`.
++5. `RELEASES.md` — add entry under next version (docs only; not a source file needed for the feature).
++
++No change needed to `src/rayon/*`, serde, etc. No new deps, no unsafe.
++
++## Tests (new tests only; no existing test edits)
++- `src/map/tests.rs` and `src/set/tests.rs` (or `tests/quick.rs`):
++  - empty, 1 element, sorted, unsorted, duplicates (equal neighbors -> true).
++  - map: sorted by key but unsorted by value and vice versa; `is_sorted_by` with comparator using both key and value; `is_sorted_by_key` with `|(k, v)| v`.
++  - floats with NaN -> `is_sorted` false; `is_sorted_by` with custom `>=` (descending) true.
++  - `is_sorted_by_key` key fn called exactly n times (counter).
++- Property test in `tests/quick.rs`: for random `Vec`, build IndexMap/IndexSet, compare result to the std oracle on a `Vec` of the same items: `v.windows(2).all(|w| w[0] <= w[1])` (and with a key fn); also assert `map.sort_keys(); assert!(map.is_sorted())`-style invariants after `sort_by`/`sort_keys` for set (`sort()` then `is_sorted()` is true).
++- Run: `cargo test`, `cargo test --all-features`, `cargo build` on MSRV 1.63 (CI job) and `test-nostd` to confirm no_std compat (only `core` used).

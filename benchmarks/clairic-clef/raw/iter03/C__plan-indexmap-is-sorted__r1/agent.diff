@@ -1,0 +1,42 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c39381
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..45f674c
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,29 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` on IndexMap / IndexSet
++
++## Constraints
++- MSRV is 1.63 (Cargo.toml, CI). `slice::is_sorted*` stable only since 1.82, so do NOT call it; implement by hand over `self.entries`.
++- Match std signatures/semantics (note std `is_sorted_by` takes a `bool`-returning closure `FnMut(&T,&T)->bool`, true = in order; `is_sorted_by_key` needs `K: PartialOrd`; `is_sorted` needs `T: PartialOrd`). Empty/1-element => true.
++- Map closures receive `(&K,&V)` for each element; set closures receive `&T`.
++- Doc each method: O(n), link `slice::is_sorted*`.
++
++## Steps
++1. `src/map/slice.rs`, `impl<K, V> Slice<K, V>` (next to `binary_search_by`, ~l.239):
++   - `is_sorted(&self) -> bool where K: PartialOrd` = `self.is_sorted_by(|k1,_,k2,_| k1 <= k2)`? Std `is_sorted` compares elements; for a map "element" is key+value, so define `is_sorted` on **keys** (`K: PartialOrd`), via `is_sorted_by_key(|k,_| k)`. Document this.
++   - `is_sorted_by<'a, F>(&'a self, mut cmp: F) -> bool where F: FnMut(&'a K,&'a V,&'a K,&'a V)->bool` = `self.entries.windows(2).all(|w| cmp(&w[0].key,&w[0].value,&w[1].key,&w[1].value))`.
++   - `is_sorted_by_key<'a, F, T>(&'a self, mut sort_key: F) -> bool where F: FnMut(&'a K,&'a V)->T, T: PartialOrd` = `is_sorted_by` with `sort_key(k1,v1) <= sort_key(k2,v2)`. Compute key once per element (iterate with a running previous key) to avoid calling the closure twice per element.
++   - Helper-free: write a small private loop over `entries.iter()` carrying the previous item; simpler than `windows` for the by_key case.
++2. `src/set/slice.rs`, `impl<T> Slice<T>` (~l.141): same three methods with `T: PartialOrd`, closures `FnMut(&'a T,&'a T)->bool` / `FnMut(&'a T)->K`.
++3. `src/map.rs`, `impl<K, V, S> IndexMap<K, V, S>` block containing `sort_by`/`binary_search_by` (~l.1151-1290): add the three methods as thin delegates `self.as_slice().is_sorted…(…)` (same pattern as `binary_search_by`). Bounds identical to Slice versions.
++4. `src/set.rs`, `impl<T, S> IndexSet<T, S>` block (~l.939-1060): same delegates.
++5. (Optional, docs) RELEASES.md entry under next version; not a source change.
++
++## Files touched (non-test)
++src/map.rs, src/map/slice.rs, src/set.rs, src/set/slice.rs
++
++## Tests (tests/tests.rs, plus tests/quick.rs)
++- Unit: empty, single, sorted, unsorted, equal adjacent elements (non-strict => true), descending via `is_sorted_by(|a,b| a >= b)`, `is_sorted_by_key` on value for map and on derived key for set; NaN `f64` keys => false (PartialOrd semantics).
++- Map: verify closure sees values (sorted keys but unsorted values: `is_sorted()` true, `is_sorted_by_key(|_,v| v)` false).
++- Closure call count: `is_sorted_by_key` calls key fn exactly n times; `is_sorted_by` stops at first false (short-circuit).
++- quickcheck in tests/quick.rs: for random `Vec`, build map/set, assert `is_sorted*` equals a reference check on `map.iter().collect::<Vec<_>>()` (manual windows comparison, since std is_sorted is unavailable on MSRV); also true after `sort_keys()`/`sort()`.
++- Slice-level: same calls via `as_slice()` and on a sub-slice (`map[1..3]`).
++- Run `cargo test --all-features`, and `cargo +1.63 build` for MSRV; `cargo test` under `test-nostd` is unaffected (no std use).

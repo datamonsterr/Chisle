@@ -1,0 +1,332 @@
+=== attempt 1 (exit 0) ===
+
+running 128 tests
+test map::core::assert_send_sync ... ok
+test map::slice::tests::slice_get_index_mut ... ok
+test map::slice::tests::slice_get_range ... ok
+test map::slice::tests::slice_new ... ok
+test map::slice::tests::slice_index ... ok
+test map::slice::tests::slice_new_mut ... ok
+test map::slice::tests::slice_index_mut ... ok
+test map::slice::tests::slice_split_first ... ok
+test map::slice::tests::slice_split_first_mut ... ok
+test map::slice::tests::slice_split_last ... ok
+test map::slice::tests::slice_split_last_mut ... ok
+test map::tests::clear ... ok
+test map::tests::disjoint_indices_mut_empty ... ok
+test map::tests::disjoint_indices_mut_fail_duplicate ... ok
+test map::tests::disjoint_indices_mut_fail_oob ... ok
+test map::tests::disjoint_indices_mut_success ... ok
+test map::tests::disjoint_mut_empty_map ... ok
+test map::tests::disjoint_mut_empty_param ... ok
+test map::tests::disjoint_mut_multi_fail_missing ... ok
+test map::tests::disjoint_mut_multi_fail_duplicate_panic - should panic ... ok
+test map::tests::disjoint_mut_multi_success ... ok
+test map::tests::disjoint_mut_multi_success_borrow_key ... ok
+test map::tests::disjoint_mut_multi_success_unsized_key ... ok
+test map::tests::disjoint_mut_single_success ... ok
+test map::tests::entry ... ok
+test map::tests::disjoint_mut_single_fail ... ok
+test map::tests::entry_and_modify ... ok
+test map::tests::entry_or_default ... ok
+test map::tests::extend ... ok
+test map::tests::from_entries ... ok
+test map::tests::get_index_entry ... ok
+test map::tests::get_index_mut2 ... ok
+test map::tests::drain_range ... ok
+test map::tests::get_range ... ok
+test map::tests::get_range_mut ... ok
+test map::tests::insert ... ok
+test map::tests::grow ... ok
+test map::tests::insert_before_oob - should panic ... ok
+test map::tests::insert_full ... ok
+test map::tests::insert_order ... ok
+test map::tests::insert_sorted_bad ... ok
+test map::tests::insert_sorted_by ... ok
+test map::tests::insert_sorted_by_key ... ok
+test map::tests::into_boxed_slice ... ok
+test map::tests::into_keys ... ok
+test map::tests::into_values ... ok
+test map::tests::it_works ... ok
+test map::tests::iter_default ... ok
+test map::tests::keys ... ok
+test map::tests::last_mut ... ok
+test map::tests::new ... ok
+test map::tests::occupied_entry_key ... ok
+test map::tests::partial_eq_and_eq ... ok
+test map::tests::remove ... ok
+test map::tests::remove_to_empty ... ok
+test map::tests::shift_insert ... ok
+test map::tests::shift_insert_oob - should panic ... ok
+test map::tests::reserve ... ok
+test map::tests::shift_remove_entry ... ok
+test map::tests::shift_remove_full ... ok
+test map::tests::shift_shift_remove_index ... ok
+test map::tests::sorted_unstable_by ... ok
+test map::tests::swap_remove_index ... ok
+test map::tests::test_binary_search_by ... ok
+test map::tests::test_binary_search_by_key ... ok
+test map::tests::from_array ... ok
+test map::tests::test_move_index_out_of_bounds_0_10 - should panic ... ok
+test map::tests::shrink_to_fit ... ok
+test map::tests::test_move_index_out_of_bounds_0_max - should panic ... ok
+test map::tests::test_move_index_out_of_bounds_10_0 - should panic ... ok
+test map::tests::test_move_index_out_of_bounds_max_0 - should panic ... ok
+test map::tests::try_reserve ... ok
+test map::tests::test_partition_point ... ok
+test map::tests::values ... ok
+test map::tests::values_mut ... ok
+test set::slice::tests::slice_index ... ok
+test set::tests::binary_search ... ok
+test set::tests::comparisons ... ok
+test set::tests::drain ... ok
+test set::tests::extend ... ok
+test set::tests::from_array ... ok
+test set::tests::first ... ok
+test set::tests::get_range ... ok
+test set::tests::insert ... ok
+test set::tests::insert_dup ... ok
+test set::tests::insert_full ... ok
+test set::tests::insert_order ... ok
+test set::tests::insert_sorted ... ok
+test set::tests::it_works ... ok
+test set::tests::iter_default ... ok
+test set::tests::last ... ok
+test set::tests::iter_comparisons ... ok
+test set::tests::partial_eq_and_eq ... ok
+test set::tests::grow ... ok
+test set::tests::replace ... ok
+test set::tests::new ... ok
+test set::tests::remove ... ok
+test set::tests::ops ... ok
+test set::tests::replace_change ... ok
+test set::tests::replace_dup ... ok
+test set::tests::replace_full ... ok
+test set::tests::replace_order ... ok
+test set::tests::retain ... ok
+test set::tests::shift_insert ... ok
+test set::tests::shift_remove_index ... ok
+test set::tests::reserve ... ok
+test set::tests::shift_remove_full ... ok
+test set::tests::shift_take ... ok
+test set::tests::sort_unstable ... ok
+test set::tests::sort_by ... ok
+test set::tests::sort_by_cached_key ... ok
+test set::tests::sort_unstable_by ... ok
+test set::tests::split_off ... ok
+test set::tests::sort_unstable_by_key ... ok
+test set::tests::sorted_unstable_by ... ok
+test set::tests::shrink_to_fit ... ok
+test map::tests::insert_2 ... ok
+test set::tests::insert_2 ... ok
+test set::tests::swap_take ... ok
+test set::tests::swap_remove_index ... ok
+test set::tests::sort_by_key ... ok
+test set::tests::take ... ok
+test set::tests::test_binary_search_by ... ok
+test set::tests::test_binary_search_by_key ... ok
+test set::tests::test_partition_point ... ok
+test set::tests::try_reserve ... ok
+test set::tests::try_reserve_exact ... ok
+test set::tests::replace_2 ... ok
+
+test result: ok. 128 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 2 tests
+test test_lookup ... ok
+test test_string_str ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test test_create_map ... ok
+test test_create_set ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 39 tests
+test contains ... ok
+test drain_bounds ... ok
+test contains_not ... ok
+test extract_if_odd_limit ... ok
+test indexing ... ok
+test drain_full ... ok
+test equality ... ok
+test extract_if_odd ... ok
+test insert_remove ... ok
+test insertion_order ... ok
+test insert_sorted_by_key ... ok
+test indexed_entry_swap_indices ... ok
+test insert_sorted_by ... ok
+test insert_sorted ... ok
+test indexed_entry_move_index ... ok
+test occupied_entry_shift_insert ... ok
+test operations_string ... ok
+test map_move_index ... ok
+test pop ... ok
+test map_swap_indices ... ok
+test keys_values_mut ... ok
+test replace_index ... ok
+test keys_values ... ok
+test raw_occupied_entry_shift_insert ... ok
+test occupied_entry_swap_indices ... ok
+test occupied_entry_move_index ... ok
+test operations_i8 ... ok
+test raw_occupied_entry_move_index ... ok
+test shift_remove ... ok
+test set_move_index ... ok
+test retain_ordered ... ok
+test with_cap ... ok
+test vacant_replace_index ... ok
+test raw_occupied_entry_swap_indices ... ok
+test set_swap_indices ... ok
+test reverse ... ok
+test sort_2 ... ok
+test sort_3 ... ok
+test sort_1 ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+
+running 2 tests
+test test_sort ... ok
+test test_sort_set ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 37 tests
+test src/map.rs - map::IndexMap<K,V,S> (line 1516) ... ok
+test src/macros.rs - macros::indexmap_with_default (line 6) ... ok
+test src/map.rs - map::IndexMap<K,V,RandomState>::from (line 1712) ... ok
+test src/map.rs - map::IndexMap (line 73) ... ok
+test src/macros.rs - macros::indexmap (line 45) ... ok
+test src/macros.rs - macros::indexset_with_default (line 80) ... ok
+test src/lib.rs - (line 68) ... ok
+test src/macros.rs - macros::indexset (line 119) ... ok
+test src/map.rs - map::IndexMap<K,V,S> (line 1558) ... ok
+test src/map.rs - map::IndexMap<K,V,S> (line 1527) ... ok
+test src/map.rs - map::IndexMap<K,V,S> (line 1616) ... ok
+test src/map.rs - map::IndexMap<K,V,S> (line 1571) ... ok
+test src/map.rs - map::IndexMap<K,V,S> (line 1650) ... ok
+test src/map.rs - map::IndexMap<K,V,S> (line 1663) ... ok
+test src/map.rs - map::IndexMap<K,V,S> (line 1599) ... ok
+test src/map.rs - map::IndexMap<K,V,S>::append (line 790) ... ok
+test src/map.rs - map::IndexMap<K,V,S>::get_disjoint_indices_mut (line 1384) ... ok
+test src/map.rs - map::IndexMap<K,V,S>::get_disjoint_mut (line 922) ... ok
+test src/map.rs - map::IndexMap<K,V,S>::extract_if (line 335) ... ok
+test src/map.rs - map::IndexMap<K,V,S>::insert_before (line 565) ... ok
+test src/map.rs - map::IndexMap<K,V,S>::shift_insert (line 642) ... ok
+test src/map.rs - map::IndexMap<K,V,S>::shift_insert (line 670) ... ok
+test src/map.rs - map::IndexMap<K,V,S>::splice (line 762) ... ok
+test src/map/iter.rs - map::iter::Keys<'_,K,V> (line 427) ... ok
+test src/map/core/raw_entry_v1.rs - map::core::raw_entry_v1::RawEntryApiV1::raw_entry_v1 (line 43) ... ok
+test src/map/core/raw_entry_v1.rs - map::core::raw_entry_v1::RawEntryApiV1::raw_entry_mut_v1 (line 104) ... ok
+test src/map/iter.rs - map::iter::Keys<'_,K,V> (line 393) ... ok
+test src/set.rs - set::IndexSet (line 72) ... ok
+test src/set.rs - set::IndexSet<T,RandomState>::from (line 1264) ... ok
+test src/set.rs - set::IndexSet<T,S> (line 1218) ... ok
+test src/set.rs - set::IndexSet<T,S> (line 1201) ... ok
+test src/set.rs - set::IndexSet<T,S>::append (line 708) ... ok
+test src/set.rs - set::IndexSet<T,S>::insert_before (line 485) ... ok
+test src/set.rs - set::IndexSet<T,S>::extract_if (line 277) ... ok
+test src/set.rs - set::IndexSet<T,S>::shift_insert (line 563) ... ok
+test src/set.rs - set::IndexSet<T,S>::shift_insert (line 535) ... ok
+test src/set.rs - set::IndexSet<T,S>::splice (line 677) ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s
+
+   Compiling libc v0.2.191
+   Compiling proc-macro2 v1.0.107
+   Compiling getrandom v0.4.3
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling rand_core v0.10.1
+   Compiling hashbrown v0.15.5
+   Compiling either v1.19.0
+   Compiling equivalent v1.0.3
+   Compiling fnv v1.0.7
+   Compiling fastrand v2.5.0
+   Compiling itertools v0.14.0
+   Compiling indexmap v2.10.0 (/home/agent/.cache/chisle-bench/runs/C__plan-indexmap-is-sorted__r3-e4b8cdcd/ws)
+   Compiling syn v3.0.10
+   Compiling rand v0.10.4
+   Compiling quickcheck v1.1.0
+   Compiling serde_derive v1.0.229
+warning: use of deprecated method `quickcheck::QuickCheck::gen`: use `set_rng` instead
+   --> tests/quick.rs:64:30
+    |
+ 42 |   macro_rules! quickcheck_limit {
+...
+ 64 |                               .gen(Gen::new(10))
+    |                                ^^^
+...
+ 76 | / quickcheck_limit! {
+ 77 | |     fn contains(insert: Vec<u32>) -> bool {
+ 78 | |         let mut map = IndexMap::new();
+ 79 | |         for &key in &insert {
+...   |
+499 | | }
+    | |_- in this macro invocation
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated method `quickcheck::QuickCheck::gen`: use `set_rng` instead
+   --> tests/quick.rs:64:30
+    |
+ 42 |   macro_rules! quickcheck_limit {
+...
+ 64 |                               .gen(Gen::new(10))
+    |                                ^^^
+...
+ 76 | / quickcheck_limit! {
+ 77 | |     fn contains(insert: Vec<u32>) -> bool {
+ 78 | |         let mut map = IndexMap::new();
+ 79 | |         for &key in &insert {
+...   |
+499 | | }
+    | |_- in this macro invocation
+
+warning: use of deprecated method `quickcheck::QuickCheck::gen`: use `set_rng` instead
+   --> tests/quick.rs:64:30
+    |
+ 42 |   macro_rules! quickcheck_limit {
+...
+ 64 |                               .gen(Gen::new(10))
+    |                                ^^^
+...
+659 | / quickcheck_limit! {
+660 | |     fn operations_i8(ops: Large<Vec<Op<i8, i8>>>) -> bool {
+661 | |         let mut map = IndexMap::new();
+662 | |         let mut reference = HashMap::new();
+...   |
+828 | | }
+    | |_- in this macro invocation
+
+warning: use of deprecated constant `core::usize::MAX`: replaced by the `MAX` associated constant on this type
+   --> src/map/tests.rs:210:38
+    |
+210 |     map.insert(capacity, std::usize::MAX);
+    |                                      ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated constant `core::usize::MAX`: replaced by the `MAX` associated constant on this type
+   --> src/map/tests.rs:213:54
+    |
+213 |     assert_eq!(map.get(&capacity), Some(&std::usize::MAX));
+    |                                                      ^^^
+
+warning: `indexmap` (test "quick") generated 39 warnings (36 duplicates)
+warning: `indexmap` (lib test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.59s
+     Running unittests src/lib.rs (target/debug/build/indexmap/845ab2e790a13a62/out/indexmap-845ab2e790a13a62)
+     Running tests/equivalent_trait.rs (target/debug/build/indexmap/a6c000a8d32ca804/out/equivalent_trait-a6c000a8d32ca804)
+     Running tests/macros_full_path.rs (target/debug/build/indexmap/1e7009e75d7922b1/out/macros_full_path-1e7009e75d7922b1)
+     Running tests/quick.rs (target/debug/build/indexmap/5c5c515dca1d2e52/out/quick-5c5c515dca1d2e52)
+     Running tests/tests.rs (target/debug/build/indexmap/0ddd461aa97cb0b0/out/tests-0ddd461aa97cb0b0)
+   Doc-tests indexmap

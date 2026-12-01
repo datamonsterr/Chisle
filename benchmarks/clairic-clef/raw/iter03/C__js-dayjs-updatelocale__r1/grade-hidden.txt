@@ -1,0 +1,39 @@
+=== attempt 1 (exit 0) ===
+  console.warn node_modules/moment/moment.js:287
+    Deprecation warning: value provided is not in a recognized RFC2822 or ISO format. moment construction falls back to js Date(), which is not reliable across all browsers and versions. Non RFC2822/ISO date formats are discouraged. Please refer to http://momentjs.com/guides/#/warnings/js-date/ for more info.
+    Arguments: 
+    [0] _isAMomentObject: true, _isUTC: false, _useUTC: false, _l: undefined, _i: otherString, _f: undefined, _strict: undefined, _locale: [object Object]
+    Error: 
+        at hooks.createFromInputFallback (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/moment/moment.js:324:25)
+        at configFromString (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/moment/moment.js:2550:19)
+        at configFromInput (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/moment/moment.js:2993:13)
+        at prepareConfig (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/moment/moment.js:2976:13)
+        at createFromConfig (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/moment/moment.js:2943:44)
+        at createLocalOrUTC (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/moment/moment.js:3037:16)
+        at createLocal (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/moment/moment.js:3041:16)
+        at hooks (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/moment/moment.js:16:29)
+        at Object.<anonymous> (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/test/plugin/updateLocale.test.js:109:48)
+        at Object.asyncFn (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/jest-jasmine2/build/jasmine_async.js:82:37)
+        at /home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/jest-jasmine2/build/queue_runner.js:52:12
+        at new Promise (<anonymous>)
+        at mapper (/home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/jest-jasmine2/build/queue_runner.js:39:19)
+        at /home/agent/.cache/chisle-bench/runs/C__js-dayjs-updatelocale__r1-7f199167/ws/node_modules/jest-jasmine2/build/queue_runner.js:73:82
+        at processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+(node:3775912) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS test/plugin/updateLocale.test.js
+  Update locale
+    ✓ Invalid argument (6ms)
+    ✓ Return value
+    ✓ Update build-in en locale (2ms)
+    ✓ Update imported zh-cn locale (2ms)
+    ✓ Partial update to nested object (formats)
+    ✓ Non-object values should still be replaced entirely (1ms)
+    ✓ Update invalid date string (13ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        1.605s, estimated 3s
+Ran all test suites matching /test\/plugin\/updateLocale.test.js/i.

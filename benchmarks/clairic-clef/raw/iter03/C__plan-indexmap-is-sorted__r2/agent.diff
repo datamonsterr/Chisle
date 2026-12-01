@@ -1,0 +1,37 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..1c39381
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"files": ["src/map.rs", "src/map/slice.rs", "src/set.rs", "src/set/slice.rs"]}
+diff --git a/PLAN.md b/PLAN.md
+new file mode 100644
+index 0000000..8b69016
+--- /dev/null
++++ b/PLAN.md
+@@ -0,0 +1,24 @@
++# Plan: `is_sorted`, `is_sorted_by`, `is_sorted_by_key` on IndexMap / IndexSet
++
++## Design
++- Mirror std slice semantics (std >= 1.82): `is_sorted_by` closure returns `bool` ("pair is in order"), `is_sorted_by_key` uses `PartialOrd` on key; empty / 1-element => `true`.
++- Crate MSRV is 1.63 (`Cargo.toml` rust-version), so do NOT call `<[T]>::is_sorted*` (stable 1.82). Implement once on the `Slice` types with `entries.windows(2).all(..)`; the `IndexMap`/`IndexSet` methods delegate through `self.as_slice()` (same pattern as `binary_search_by`, `partition_point`).
++- Map: `is_sorted` compares keys only (`K: PartialOrd`); `is_sorted_by` closure `FnMut(&K, &V, &K, &V) -> bool`; `is_sorted_by_key` closure `FnMut(&K, &V) -> T`, `T: PartialOrd`.
++- Set: `is_sorted` (`T: PartialOrd`); `is_sorted_by` `FnMut(&T, &T) -> bool`; `is_sorted_by_key` `FnMut(&T) -> K`, `K: PartialOrd`.
++- Need only `&self`; no hasher bounds (put in the `impl<K, V, S> IndexMap<K, V, S>` block holding `sort_by`/`binary_search_by`, no `S: BuildHasher`).
++- `is_sorted_by_key` can be `self.is_sorted_by(|a, b| key(a) <= key(b))` style but key must be called once per element ideally; use `windows` with `partial_cmp`-free `<=` on a lazily carried previous key (iterator: `let mut it = entries.iter().map(key); let mut prev = it.next()?; ...`), or simply `is_sorted_by(|a,b| f(a) <= f(b))` (2 calls/elt, matches the simple approach; acceptable). Prefer the single-pass version.
++- Docs: doc comments w/ short example each, link `[`slice::is_sorted`]`; add RELEASES.md entry (docs-only, not in ANSWER).
++
++## Steps / files
++1. `src/map/slice.rs` — in `impl<K, V> Slice<K, V>` (the block with `binary_search_by`, ~L47-290) add `is_sorted`, `is_sorted_by`, `is_sorted_by_key` operating on `self.entries` (`Bucket { key, value, .. }`).
++2. `src/map.rs` — in `impl<K, V, S> IndexMap<K, V, S>` block at ~L1102 (sort_by / binary_search_by / partition_point / as_slice) add the three methods delegating to `self.as_slice()`.
++3. `src/set/slice.rs` — in `impl<T> Slice<T>` (~L40) add the three methods on `self.entries` (`Bucket::key_ref`/`.key`).
++4. `src/set.rs` — in `impl<T, S> IndexSet<T, S>` block at ~L897 add three delegating methods.
++5. `RELEASES.md` — note new methods under the unreleased version.
++6. rayon/serde/etc. untouched.
++
++## Tests
++- `src/map/tests.rs`: `is_sorted` tests — empty, single, sorted, unsorted, equal keys; sorted by key but values descending (`is_sorted_by` using values, `is_sorted_by_key` using value); `f32` NaN key => `is_sorted()` false; verify after `sort_keys()` / `sort_by` result is sorted; compare against `Vec`'s `windows` oracle.
++- `src/set/tests.rs`: same set of cases (values only).
++- `tests/quick.rs`: proptest — for random `Vec<u8>` build map/set, assert `is_sorted()` == `keys.windows(2).all(|w| w[0] <= w[1])`; and `sort_*()` then `is_sorted()` is true.
++- Run `cargo test`, `cargo test --no-default-features`, `cargo clippy`, and check MSRV 1.63 build (no std is_sorted use) + `test-nostd`.

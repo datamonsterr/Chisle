@@ -1,0 +1,7 @@
+diff --git a/ANSWER.json b/ANSWER.json
+new file mode 100644
+index 0000000..cb20090
+--- /dev/null
++++ b/ANSWER.json
+@@ -0,0 +1 @@
++{"file":"src/plugin/utc/index.js","line":92,"explanation":"In utcOffset(input, true), `ins` is aliased to `this` (line 90: `let ins = this`), then line 92 assigns `ins.$offset = offset` (and line 93 sets `$u`), mutating the original instance and returning it instead of a clone. Should operate on a clone (e.g. this.clone()) before setting $offset/$u."}
