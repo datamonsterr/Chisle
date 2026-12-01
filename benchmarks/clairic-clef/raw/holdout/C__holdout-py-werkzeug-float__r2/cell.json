@@ -1,0 +1,39 @@
+{
+  "arm": "C",
+  "task": "holdout-py-werkzeug-float",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "fork_sha": "62f3a2bb78114249c5c294269e3f8de7ae0a4ee6",
+  "chisle_version": "3.14.2",
+  "frozen": "1bcdb0cd58bda52c8c22e13910a503ab54c574fb",
+  "started": "2026-12-01T08:45:46.177Z",
+  "duration_s": 28,
+  "exit_code": 0,
+  "timed_out": false,
+  "is_error": false,
+  "total_cost_usd": 0.1633022,
+  "usage": {
+    "input_tokens": 18,
+    "output_tokens": 2212,
+    "cache_creation_input_tokens": 28096,
+    "cache_read_input_tokens": 287622
+  },
+  "num_turns": 10,
+  "workers_ai": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cost_usd": 0
+  },
+  "cost_total_usd": 0.1633022,
+  "hidden_pass": true,
+  "suite_pass": false,
+  "pass": false,
+  "grade_attempts": {
+    "hidden": 1,
+    "suite": 3
+  },
+  "flaky": false,
+  "invalid": false,
+  "invalid_reasons": [],
+  "tests_reset": []
+}

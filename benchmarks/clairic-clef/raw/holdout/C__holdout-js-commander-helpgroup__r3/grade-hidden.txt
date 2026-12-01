@@ -1,0 +1,46 @@
+=== attempt 1 (exit 0) ===
+▶ Option.helpGroup
+  ✔ when add one option with helpGroup then help contains group (3.812437ms)
+  ✔ when add two options with helpGroup then help contains group (0.548742ms)
+✔ Option.helpGroup (6.128446ms)
+▶ Command.helpGroup
+  ✔ when add one command with helpGroup then help contains group (1.643717ms)
+  ✔ when add two commands with helpGroup then help contains group (0.647598ms)
+✔ Command.helpGroup (2.706791ms)
+▶ Command.optionsGroup
+  ✔ when add one option then help contains group (1.002746ms)
+  ✔ when add two options then help contains group with two options (0.486368ms)
+  ✔ when add options with different groups then help contains two groups (0.594492ms)
+  ✔ when implicit help option then help option not affected (0.465464ms)
+  ✔ when option with helpGroup then helpGroup wins (0.515959ms)
+  ✔ when add no options with heading then heading does not appear (0.541141ms)
+  ✔ when add no visible options with heading then heading does not appear (0.359195ms)
+  ✔ when .helpOption(flags) then help option in group (0.31454ms)
+  ✔ when .helpOption(true) then help option in group (0.303593ms)
+  ✔ when help short flag conflicts then help option keeps its group (0.417148ms)
+  ✔ when help long flag conflicts then help option keeps its group (0.335285ms)
+  ✔ when .version(str) then version option in group (0.410202ms)
+  ✔ when set sortOptions then options are sorted within groups (13.443058ms)
+  ✔ when set sortOptions then groups are in order added not sorted (0.422556ms)
+✔ Command.optionsGroup (20.796848ms)
+▶ Command.commandsGroup
+  ✔ when add one command then help contains group (0.753586ms)
+  ✔ when add two commands then help contains group with two commands (0.440033ms)
+  ✔ when add commands with different groups then help contains two groups (0.454508ms)
+  ✔ when implicit help command then help command not affected (0.455345ms)
+  ✔ when command with custom helpGroup then helpGroup wins (0.406311ms)
+  ✔ when add no commands with heading then heading does not appear (0.263654ms)
+  ✔ when add no visible command with heading then heading does not appear (0.322456ms)
+  ✔ when .helpCommand(name) then help command in group (0.320544ms)
+  ✔ when .helpCommand(true) then help command in group (0.375619ms)
+  ✔ when set sortCommands then commands are sorted within groups (0.496913ms)
+  ✔ when set sortOptions then groups are in order added not sorted (0.410713ms)
+✔ Command.commandsGroup (5.573645ms)
+ℹ tests 29
+ℹ suites 4
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 176.848834

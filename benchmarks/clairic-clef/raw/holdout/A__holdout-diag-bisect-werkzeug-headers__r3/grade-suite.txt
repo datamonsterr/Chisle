@@ -1,0 +1,527 @@
+=== attempt 1 (exit 1) ===
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 22%]
+........................................................................ [ 30%]
+........................................................................ [ 38%]
+........................................................................ [ 45%]
+........................................................................ [ 53%]
+........................................................................ [ 61%]
+........................................................................ [ 68%]
+........................................F...F.....s..................... [ 76%]
+........................................................................ [ 84%]
+........................................................................ [ 91%]
+........................................................................ [ 99%]
+....                                                                     [100%]
+=================================== FAILURES ===================================
+___________________________ test_server[unix socket] ___________________________
+
+tmp_path = PosixPath('/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-0/test_server_unix_socket_0')
+dev_server = <function dev_server.<locals>.start_dev_server at 0x70a20406ad40>
+kwargs = {'hostname': 'unix:///home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-0/test_server_unix_socket_0/test.sock'}
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            pytest.param({}, id="http"),
+            pytest.param({"ssl_context": "adhoc"}, id="https"),
+            pytest.param({"use_reloader": True}, id="reloader"),
+            pytest.param(
+                {"hostname": "unix"},
+                id="unix socket",
+                marks=pytest.mark.skipif(
+                    not hasattr(socket, "AF_UNIX"), reason="requires unix socket support"
+                ),
+            ),
+        ],
+    )
+    @pytest.mark.dev_server
+    def test_server(
+        tmp_path: Path, dev_server: StartDevServer, kwargs: dict[str, t.Any]
+    ) -> None:
+        if kwargs.get("hostname") == "unix":
+            kwargs["hostname"] = f"unix://{tmp_path / 'test.sock'}"
+    
+>       client = dev_server(**kwargs)
+                 ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_serving.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/conftest.py:240: in start_dev_server
+    exit_stack.enter_context(client)  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/contextlib.py:526: in enter_context
+    result = _enter(cm)
+             ^^^^^^^^^^
+tests/conftest.py:115: in __enter__
+    self.wait_ready()
+tests/conftest.py:194: in wait_ready
+    self.request("/ensure")
+tests/conftest.py:176: in request
+    conn.request(**kwargs)
+/usr/lib/python3.12/http/client.py:1365: in request
+    self._send_request(method, url, body, headers, encode_chunked)
+/usr/lib/python3.12/http/client.py:1411: in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+/usr/lib/python3.12/http/client.py:1360: in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+/usr/lib/python3.12/http/client.py:1120: in _send_output
+    self.send(msg)
+/usr/lib/python3.12/http/client.py:1064: in send
+    self.connect()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <conftest.UnixSocketHTTPConnection object at 0x70a203f6aa20>
+
+    def connect(self) -> None:
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        # Raises FileNotFoundError if the server hasn't started yet.
+>       self.sock.connect(self.host)
+E       OSError: AF_UNIX path too long
+
+tests/conftest.py:29: OSError
+______________________________ test_ssl_dev_cert _______________________________
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 353, in from_call
+  |     result: TResult | None = func()
+  |                              ^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 245, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds),
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_caller.py", line 197, in __call__
+  |     return self._hookexec(
+  |            ^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 183, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 195, in _multicall
+  |     raise exception
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/logging.py", line 850, in pytest_runtest_call
+  |     yield
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/capture.py", line 900, in pytest_runtest_call
+  |     return (yield)
+  |             ^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 64, in run_old_style_hookwrapper
+  |     return result.get_result()
+  |            ^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_result.py", line 103, in get_result
+  |     raise exc.with_traceback(tb)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 49, in run_old_style_hookwrapper
+  |     res = yield
+  |           ^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/skipping.py", line 268, in pytest_runtest_call
+  |     return (yield)
+  |             ^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 147, in _multicall
+  |     res = hook_impl.function(*args)
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 158, in pytest_runtest_call
+  |     collect_unraisable(item.config)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 81, in collect_unraisable
+  |     raise ExceptionGroup("multiple unraisable exception warnings", errors)
+  | ExceptionGroup: multiple unraisable exception warnings (3 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/usr/lib/python3.12/subprocess.py", line 1127, in __del__
+    |     _warn("subprocess %s is still running" % self.pid,
+    | ResourceWarning: subprocess 3863263 is still running
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored in: <function Popen.__del__ at 0x70a205487ce0>
+    | Enable tracemalloc to get traceback where the object was allocated.
+    | See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "<frozen abc>", line 123, in __subclasscheck__
+    | ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-0/test_server_unix_socket_0/log.txt' mode='r' encoding='utf8'>
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored in: <_io.FileIO name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-0/test_server_unix_socket_0/log.txt' mode='rb' closefd=True>
+    | Enable tracemalloc to get traceback where the object was allocated.
+    | See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    +---------------- 3 ----------------
+    | Traceback (most recent call last):
+    |   File "<frozen abc>", line 123, in __subclasscheck__
+    | ResourceWarning: unclosed file <_io.BufferedWriter name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-0/test_server_unix_socket_0/log.txt'>
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored in: <_io.FileIO name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-0/test_server_unix_socket_0/log.txt' mode='wb' closefd=True>
+    | Enable tracemalloc to get traceback where the object was allocated.
+    | See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    +------------------------------------
+=========================== short test summary info ============================
+FAILED tests/test_serving.py::test_server[unix socket] - OSError: AF_UNIX pat...
+FAILED tests/test_serving.py::test_ssl_dev_cert - ExceptionGroup: multiple un...
+2 failed, 937 passed, 1 skipped in 18.40s
+
+=== attempt 2 (exit 1) ===
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 22%]
+........................................................................ [ 30%]
+........................................................................ [ 38%]
+........................................................................ [ 45%]
+........................................................................ [ 53%]
+........................................................................ [ 61%]
+........................................................................ [ 68%]
+........................................F...F.....s..................... [ 76%]
+........................................................................ [ 84%]
+........................................................................ [ 91%]
+........................................................................ [ 99%]
+....                                                                     [100%]
+=================================== FAILURES ===================================
+___________________________ test_server[unix socket] ___________________________
+
+tmp_path = PosixPath('/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-1/test_server_unix_socket_0')
+dev_server = <function dev_server.<locals>.start_dev_server at 0x7b6f52a56d40>
+kwargs = {'hostname': 'unix:///home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-1/test_server_unix_socket_0/test.sock'}
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            pytest.param({}, id="http"),
+            pytest.param({"ssl_context": "adhoc"}, id="https"),
+            pytest.param({"use_reloader": True}, id="reloader"),
+            pytest.param(
+                {"hostname": "unix"},
+                id="unix socket",
+                marks=pytest.mark.skipif(
+                    not hasattr(socket, "AF_UNIX"), reason="requires unix socket support"
+                ),
+            ),
+        ],
+    )
+    @pytest.mark.dev_server
+    def test_server(
+        tmp_path: Path, dev_server: StartDevServer, kwargs: dict[str, t.Any]
+    ) -> None:
+        if kwargs.get("hostname") == "unix":
+            kwargs["hostname"] = f"unix://{tmp_path / 'test.sock'}"
+    
+>       client = dev_server(**kwargs)
+                 ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_serving.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/conftest.py:240: in start_dev_server
+    exit_stack.enter_context(client)  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/contextlib.py:526: in enter_context
+    result = _enter(cm)
+             ^^^^^^^^^^
+tests/conftest.py:115: in __enter__
+    self.wait_ready()
+tests/conftest.py:194: in wait_ready
+    self.request("/ensure")
+tests/conftest.py:176: in request
+    conn.request(**kwargs)
+/usr/lib/python3.12/http/client.py:1365: in request
+    self._send_request(method, url, body, headers, encode_chunked)
+/usr/lib/python3.12/http/client.py:1411: in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+/usr/lib/python3.12/http/client.py:1360: in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+/usr/lib/python3.12/http/client.py:1120: in _send_output
+    self.send(msg)
+/usr/lib/python3.12/http/client.py:1064: in send
+    self.connect()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <conftest.UnixSocketHTTPConnection object at 0x7b6f50714da0>
+
+    def connect(self) -> None:
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        # Raises FileNotFoundError if the server hasn't started yet.
+>       self.sock.connect(self.host)
+E       OSError: AF_UNIX path too long
+
+tests/conftest.py:29: OSError
+______________________________ test_ssl_dev_cert _______________________________
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 353, in from_call
+  |     result: TResult | None = func()
+  |                              ^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 245, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds),
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_caller.py", line 197, in __call__
+  |     return self._hookexec(
+  |            ^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 183, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 195, in _multicall
+  |     raise exception
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/logging.py", line 850, in pytest_runtest_call
+  |     yield
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/capture.py", line 900, in pytest_runtest_call
+  |     return (yield)
+  |             ^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 64, in run_old_style_hookwrapper
+  |     return result.get_result()
+  |            ^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_result.py", line 103, in get_result
+  |     raise exc.with_traceback(tb)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 49, in run_old_style_hookwrapper
+  |     res = yield
+  |           ^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/skipping.py", line 268, in pytest_runtest_call
+  |     return (yield)
+  |             ^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 147, in _multicall
+  |     res = hook_impl.function(*args)
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 158, in pytest_runtest_call
+  |     collect_unraisable(item.config)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 81, in collect_unraisable
+  |     raise ExceptionGroup("multiple unraisable exception warnings", errors)
+  | ExceptionGroup: multiple unraisable exception warnings (3 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/usr/lib/python3.12/subprocess.py", line 1127, in __del__
+    |     _warn("subprocess %s is still running" % self.pid,
+    | ResourceWarning: subprocess 3863767 is still running
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored in: <function Popen.__del__ at 0x7b6f53e8bce0>
+    | Enable tracemalloc to get traceback where the object was allocated.
+    | See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "<frozen abc>", line 123, in __subclasscheck__
+    | ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-1/test_server_unix_socket_0/log.txt' mode='r' encoding='utf8'>
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored in: <_io.FileIO name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-1/test_server_unix_socket_0/log.txt' mode='rb' closefd=True>
+    | Enable tracemalloc to get traceback where the object was allocated.
+    | See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    +---------------- 3 ----------------
+    | Traceback (most recent call last):
+    |   File "<frozen abc>", line 123, in __subclasscheck__
+    | ResourceWarning: unclosed file <_io.BufferedWriter name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-1/test_server_unix_socket_0/log.txt'>
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored in: <_io.FileIO name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-1/test_server_unix_socket_0/log.txt' mode='wb' closefd=True>
+    | Enable tracemalloc to get traceback where the object was allocated.
+    | See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    +------------------------------------
+=========================== short test summary info ============================
+FAILED tests/test_serving.py::test_server[unix socket] - OSError: AF_UNIX pat...
+FAILED tests/test_serving.py::test_ssl_dev_cert - ExceptionGroup: multiple un...
+2 failed, 937 passed, 1 skipped in 19.17s
+
+=== attempt 3 (exit 1) ===
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 22%]
+........................................................................ [ 30%]
+........................................................................ [ 38%]
+........................................................................ [ 45%]
+........................................................................ [ 53%]
+........................................................................ [ 61%]
+........................................................................ [ 68%]
+........................................F...F.....s..................... [ 76%]
+........................................................................ [ 84%]
+........................................................................ [ 91%]
+........................................................................ [ 99%]
+....                                                                     [100%]
+=================================== FAILURES ===================================
+___________________________ test_server[unix socket] ___________________________
+
+tmp_path = PosixPath('/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-2/test_server_unix_socket_0')
+dev_server = <function dev_server.<locals>.start_dev_server at 0x7f87adc2ad40>
+kwargs = {'hostname': 'unix:///home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-2/test_server_unix_socket_0/test.sock'}
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            pytest.param({}, id="http"),
+            pytest.param({"ssl_context": "adhoc"}, id="https"),
+            pytest.param({"use_reloader": True}, id="reloader"),
+            pytest.param(
+                {"hostname": "unix"},
+                id="unix socket",
+                marks=pytest.mark.skipif(
+                    not hasattr(socket, "AF_UNIX"), reason="requires unix socket support"
+                ),
+            ),
+        ],
+    )
+    @pytest.mark.dev_server
+    def test_server(
+        tmp_path: Path, dev_server: StartDevServer, kwargs: dict[str, t.Any]
+    ) -> None:
+        if kwargs.get("hostname") == "unix":
+            kwargs["hostname"] = f"unix://{tmp_path / 'test.sock'}"
+    
+>       client = dev_server(**kwargs)
+                 ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_serving.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/conftest.py:240: in start_dev_server
+    exit_stack.enter_context(client)  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/contextlib.py:526: in enter_context
+    result = _enter(cm)
+             ^^^^^^^^^^
+tests/conftest.py:115: in __enter__
+    self.wait_ready()
+tests/conftest.py:194: in wait_ready
+    self.request("/ensure")
+tests/conftest.py:176: in request
+    conn.request(**kwargs)
+/usr/lib/python3.12/http/client.py:1365: in request
+    self._send_request(method, url, body, headers, encode_chunked)
+/usr/lib/python3.12/http/client.py:1411: in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+/usr/lib/python3.12/http/client.py:1360: in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+/usr/lib/python3.12/http/client.py:1120: in _send_output
+    self.send(msg)
+/usr/lib/python3.12/http/client.py:1064: in send
+    self.connect()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <conftest.UnixSocketHTTPConnection object at 0x7f87ac5d05c0>
+
+    def connect(self) -> None:
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        # Raises FileNotFoundError if the server hasn't started yet.
+>       self.sock.connect(self.host)
+E       OSError: AF_UNIX path too long
+
+tests/conftest.py:29: OSError
+______________________________ test_ssl_dev_cert _______________________________
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 353, in from_call
+  |     result: TResult | None = func()
+  |                              ^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 245, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds),
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_caller.py", line 197, in __call__
+  |     return self._hookexec(
+  |            ^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 183, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 195, in _multicall
+  |     raise exception
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/logging.py", line 850, in pytest_runtest_call
+  |     yield
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/capture.py", line 900, in pytest_runtest_call
+  |     return (yield)
+  |             ^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 64, in run_old_style_hookwrapper
+  |     return result.get_result()
+  |            ^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_result.py", line 103, in get_result
+  |     raise exc.with_traceback(tb)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 49, in run_old_style_hookwrapper
+  |     res = yield
+  |           ^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/skipping.py", line 268, in pytest_runtest_call
+  |     return (yield)
+  |             ^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/pluggy/_execution.py", line 147, in _multicall
+  |     res = hook_impl.function(*args)
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 158, in pytest_runtest_call
+  |     collect_unraisable(item.config)
+  |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 81, in collect_unraisable
+  |     raise ExceptionGroup("multiple unraisable exception warnings", errors)
+  | ExceptionGroup: multiple unraisable exception warnings (3 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/usr/lib/python3.12/subprocess.py", line 1127, in __del__
+    |     _warn("subprocess %s is still running" % self.pid,
+    | ResourceWarning: subprocess 3864399 is still running
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored in: <function Popen.__del__ at 0x7f87aed13ce0>
+    | Enable tracemalloc to get traceback where the object was allocated.
+    | See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "<frozen abc>", line 123, in __subclasscheck__
+    | ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-2/test_server_unix_socket_0/log.txt' mode='r' encoding='utf8'>
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored in: <_io.FileIO name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-2/test_server_unix_socket_0/log.txt' mode='rb' closefd=True>
+    | Enable tracemalloc to get traceback where the object was allocated.
+    | See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    +---------------- 3 ----------------
+    | Traceback (most recent call last):
+    |   File "<frozen abc>", line 123, in __subclasscheck__
+    | ResourceWarning: unclosed file <_io.BufferedWriter name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-2/test_server_unix_socket_0/log.txt'>
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/ws/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored in: <_io.FileIO name='/home/agent/.cache/chisle-bench/runs/A__holdout-diag-bisect-werkzeug-headers__r3-f4384869/tmp/pytest-of-agent/pytest-2/test_server_unix_socket_0/log.txt' mode='wb' closefd=True>
+    | Enable tracemalloc to get traceback where the object was allocated.
+    | See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    +------------------------------------
+=========================== short test summary info ============================
+FAILED tests/test_serving.py::test_server[unix socket] - OSError: AF_UNIX pat...
+FAILED tests/test_serving.py::test_ssl_dev_cert - ExceptionGroup: multiple un...
+2 failed, 937 passed, 1 skipped in 19.00s

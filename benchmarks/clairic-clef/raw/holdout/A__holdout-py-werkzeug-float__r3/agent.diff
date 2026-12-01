@@ -1,0 +1,33 @@
+diff --git a/src/werkzeug/routing/converters.py b/src/werkzeug/routing/converters.py
+index 6016a97..e9fb2dd 100644
+--- a/src/werkzeug/routing/converters.py
++++ b/src/werkzeug/routing/converters.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ import re
+ import typing as t
++from decimal import Decimal
+ import uuid
+ from urllib.parse import quote
+ 
+@@ -226,6 +227,20 @@ class FloatConverter(NumberConverter):
+     ) -> None:
+         super().__init__(map, min=min, max=max, signed=signed)  # type: ignore
+ 
++    def to_url(self, value: t.Any) -> str:
++        value = float(value)
++
++        if value != value or value in (float("inf"), float("-inf")):
++            return str(value)
++
++        # Avoid scientific notation, which the converter regex can't match.
++        value_str = format(Decimal(repr(value)), "f")
++
++        if "." not in value_str:
++            value_str += ".0"
++
++        return value_str
++
+ 
+ class UUIDConverter(BaseConverter):
+     """This converter only accepts UUID strings::

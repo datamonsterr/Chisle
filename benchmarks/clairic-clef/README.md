@@ -91,3 +91,12 @@ node benchmarks/clairic-clef/stop-rule.js --baseline-pass-rate 0.8 [--log iterat
 ## Secrets
 
 Before anything is written to the raw dir the OAuth tokens (every credential-like string in `.credentials.json`) and the Cloudflare account id and token (read from `~/.config/chisle/cloudflare.env`) are replaced with `[REDACTED]`, plain and JSON-escaped. After each cell every file in it is re-read; a surviving secret aborts the cell without writing `cell.json`.
+
+## Known issues (found after the freeze; fix before the next freeze)
+
+- Cell paths are long (`~/.cache/chisle-bench/runs/<cell>-<rand>/tmp`), so test suites that create unix sockets under
+  the temp dir fail with `AF_UNIX path too long` (werkzeug `test_server[unix socket]`, `test_ssl_dev_cert`). Give the
+  grader (and the agent) a short `TMPDIR`. Held-out results were re-graded with a short `TMPDIR`; see RESULTS.md.
+- Cells share the machine's process namespace: an agent polling `pgrep cargo` sees other cells' builds.
+- B (upstream 3.14.2) vs C also differs by the upstream commits after v3.14.2 that the fork carries; use the
+  rules-only ablation to separate them.

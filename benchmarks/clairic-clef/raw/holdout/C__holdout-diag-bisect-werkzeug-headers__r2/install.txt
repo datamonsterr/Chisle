@@ -1,0 +1,14 @@
+╭─ Chisle installer ─╮
+  maximum signal, minimum noise
+
+→ Claude Code detected
+  claude CLI not on PATH, wiring standalone hooks in settings.json
+  statusline badge configured.
+  hooks wired in /home/agent/.cache/chisle-bench/runs/C__holdout-diag-bisect-werkzeug-headers__r2-748fe0c7/cfg/settings.json
+
+── summary ──
+  detected:  1
+  installed: claude-hooks
+
+Done. Restart your agent. Type /chisle in Claude Code or Pi, or just start coding.
+If Chisle earns its keep, a star helps others find it: https://github.com/JayPokale/Chisle
