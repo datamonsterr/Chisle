@@ -381,3 +381,95 @@ test('buildReport: C vs baseline A and B', () => {
   assert.equal(r.commit, 'abc');
   assert.match(P.renderReport(3, r), /\| 3 \| \$1\.0000 \| -50\.0% \|/);
 });
+
+// ── cost breakdown / context metrics ─────────────────────────────────────────
+const BD = require(path.join(B, 'breakdown.js'));
+const BASE = path.join(B, 'raw', 'baseline');
+
+test('llmBreakdown reproduces total_cost_usd of A__py-click-show-envvar__r1 exactly', () => {
+  const result = JSON.parse(fs.readFileSync(path.join(BASE, 'A__py-click-show-envvar__r1', 'result.json'), 'utf8'));
+  const bd = BD.llmBreakdown(result, 'claude-sonnet-5-5');
+  assert.deepEqual(bd.tokens, { input: 14, cache_write_1h: 28919, cache_write_5m: 0, cache_read: 212232, output: 2117, thinking: 191 });
+  assert.ok(Math.abs(bd.usd.input - 0.000028) < 1e-9);
+  assert.ok(Math.abs(bd.usd.cache_write - 0.115676) < 1e-9);
+  assert.ok(Math.abs(bd.usd.cache_read - 0.0212232) < 1e-9);
+  assert.ok(Math.abs(bd.usd.output - 0.02117) < 1e-9);
+  assert.ok(Math.abs(bd.usd.total - 0.1580972) < 1e-9);
+  assert.equal(BD.recomputeCheck(result, bd).ok, true);
+});
+
+test('llmBreakdown uses modelUsage for the whole session; unpriced models add their reported cost', () => {
+  const r = { usage: { input_tokens: 1 }, modelUsage: {
+    'claude-sonnet-5-5': { inputTokens: 1e6, outputTokens: 1e6, cacheReadInputTokens: 1e6, cacheCreationEphemeral1hInputTokens: 1e6, cacheCreationEphemeral5mInputTokens: 0, thinkingTokens: 5 },
+    'claude-haiku-5-5': { costUSD: 0.25, outputTokens: 99 } } };
+  const bd = BD.llmBreakdown(r, 'claude-sonnet-5-5');
+  assert.ok(Math.abs(bd.usd.total - (2 + 10 + 0.1 + 4 + 0.25)) < 1e-9);
+  assert.equal(bd.usd.other, 0.25);
+  assert.deepEqual(bd.other_models, ['claude-haiku-5-5']);
+  assert.equal(bd.tokens.thinking, 5);
+});
+
+test('llmBreakdown prices 5m writes separately; unknown model has no $', () => {
+  const r = { usage: { input_tokens: 0, output_tokens: 0, cache_creation: { ephemeral_1h_input_tokens: 1e6, ephemeral_5m_input_tokens: 1e6 } } };
+  assert.equal(BD.llmBreakdown(r, 'claude-sonnet-5-5').usd.cache_write, 6.5);
+  assert.equal(BD.llmBreakdown(r, 'nope').usd, null);
+  assert.equal(BD.recomputeCheck({ total_cost_usd: 1 }, { usd: null }).ok, false);
+});
+
+test('recompute matches Claude total_cost_usd within $0.0001 for every committed baseline cell', { skip: !fs.existsSync(BASE) && 'no baseline' }, () => {
+  const bad = [];
+  for (const d of fs.readdirSync(BASE, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+    const dir = path.join(BASE, d.name);
+    if (!fs.existsSync(path.join(dir, 'cell.json'))) continue;
+    const m = BD.cellMetrics(dir, JSON.parse(fs.readFileSync(path.join(dir, 'cell.json'), 'utf8')));
+    if (!m.recompute.ok) bad.push(`${d.name}: ${JSON.stringify(m.recompute)}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('contextStats: dedupes requests by message id, sums tool_result chars', () => {
+  const asst = (id, inp, cc, cr) => ({ type: 'assistant', message: { id, role: 'assistant', content: [{ type: 'text', text: 'x' }], usage: { input_tokens: inp, cache_creation_input_tokens: cc, cache_read_input_tokens: cr, output_tokens: 5 } } });
+  const user = (id, content) => ({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content }] } });
+  const jsonl = [asst('m1', 1, 100, 0), asst('m1', 1, 100, 0), user('t1', 'hello'), asst('m2', 2, 10, 300), user('t2', [{ type: 'text', text: 'abc' }, { type: 'text', text: 'de' }]), user('t2', 'dup'), asst('m3', 1, 0, 200), { type: 'queue-operation' }].map((x) => JSON.stringify(x)).join('\n');
+  assert.deepEqual(BD.contextStats(jsonl), { requests: 3, context_peak: 312, context_final: 201, tool_output_chars: 10, tool_output_count: 2 });
+  assert.deepEqual(BD.contextStats(''), { requests: 0, context_peak: 0, context_final: 0, tool_output_chars: 0, tool_output_count: 0 });
+});
+
+test('workersBreakdown splits by model, purpose and outcome', () => {
+  const j = calls({ model: 'clef', purpose: 'select-clef', input_tokens: 100, cost_usd: 0.1, ok: true }, { model: 'clef', purpose: 'ask-clef', input_tokens: 50, cost_usd: 0.05, ok: true },
+    { model: 'clairic', purpose: 'select-clairic', input_tokens: 10, cost_usd: 0.01, ok: false, reason: 'timeout' });
+  const w = BD.workersBreakdown(j);
+  assert.equal(w.calls, 3);
+  assert.equal(w.input_tokens, 160);
+  assert.equal(w.by_model.clef.calls, 2);
+  assert.equal(w.by_model.clef.input_tokens, 150);
+  assert.equal(w.by_purpose['ask-clef'].calls, 1);
+  assert.deepEqual(w.outcomes, { ok: 2, timeout: 1 });
+});
+
+test('summarizeMetrics: medians, totals, percentages, flags mismatches', () => {
+  const m = (peak, usd, w = 0, ok = true) => ({ llm: { tokens: { thinking: 10 }, usd: { input: usd, cache_write: usd, cache_read: usd, output: usd, total: 4 * usd } },
+    recompute: { ok }, context: { context_peak: peak, context_final: peak, requests: 3, tool_output_chars: 100, tool_output_count: 2 }, workers: { cost_usd: w, by_model: { clef: { cost_usd: w } } } });
+  const s = BD.summarizeMetrics([{ arm: 'A', task: 't', run: 1, metrics: m(10, 1) }, { arm: 'A', task: 't', run: 2, metrics: m(30, 3, 0.5, false) }]);
+  assert.equal(s.context_peak_median, 20);
+  assert.equal(s.llm.total.all, 16);
+  assert.equal(s.llm.pct.cache_write, 0.25);
+  assert.equal(s.llm.median.input, 2);
+  assert.equal(s.workers_by_model.clef, 0.5);
+  assert.equal(s.total, 16.5);
+  assert.deepEqual(s.recompute_mismatches, ['A/t/r2']);
+});
+
+test('metricsReport: component and context deltas vs A and B', () => {
+  const m = (usd, peak) => ({ llm: { tokens: { thinking: 0 }, usd: { input: usd, cache_write: usd, cache_read: usd, output: usd, other: 0, total: 4 * usd } },
+    recompute: { ok: true }, context: { context_peak: peak, context_final: peak, requests: 1, tool_output_chars: 50, tool_output_count: 1 }, workers: { cost_usd: 0.1, by_model: { clef: { cost_usd: 0.1 } } } });
+  const cells = [{ arm: 'A', metrics: m(2, 100) }, { arm: 'B', metrics: m(1, 80) }, { arm: 'C', metrics: m(1, 50) }];
+  const r = BD.metricsReport(cells.filter((c) => c.arm === 'C'), cells);
+  assert.equal(r.context_peak_median, 50);
+  assert.equal(r.components_vs_A.cache_read, -0.5);
+  assert.equal(r.components_vs_A.context_peak, -0.5);
+  assert.equal(r.components_vs_B.output, 0);
+  assert.equal(r.components_vs_B.context_peak, -0.375);
+  assert.equal(r.workers_ai_cost.clef, 0.1);
+  assert.equal(r.llm_cost.all, 4);
+});
