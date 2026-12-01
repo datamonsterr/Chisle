@@ -63,11 +63,6 @@ async function latestVersion(cachePath) {
 // the user actually asked for. Measured and reported by @enc0ded (#2).
 const FULL_INJECT_SOURCES = new Set(['startup']);
 
-const MODEL_NOTE =
-  'Tool output: independent read-only commands (searches, git log/show/diff, listings, test or build runs) ' +
-  'may be combined into one Bash call, each preceded by `echo \'== <label>\'`. ' +
-  'Long output is trimmed to what your current task needs; the trailer gives the full-output file and a command to ask it more.';
-
 // ── Hook body ───────────────────────────────────────────────────────────────
 function run(source) {
   const claudeDir = getClaudeDir();
@@ -161,12 +156,6 @@ function run(source) {
       '. Intensity levels were removed in 3.0.0 — there is one mode now, and it is ' +
       'active. Set it to `on` or `off`, or drop it entirely. Mention this once.';
   }
-
-  // 3c. Model layer on: one short note on batching read-only commands. Fails
-  // closed (no note) if the layer cannot be loaded or is not enabled.
-  try {
-    if (require('./chisle-model').config().enabled) output += '\n\n' + MODEL_NOTE;
-  } catch (e) {}
 
   // 4. Update notice, then emit. CHISLE_UPDATE_CHECK=0 disables.
   (async () => {
