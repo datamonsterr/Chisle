@@ -68,8 +68,7 @@ test('config: defaults and env credentials', () => {
   assert.equal(c.clairicModel, 'clairic');
   assert.equal(c.clefModel, 'clef');
   assert.equal(c.timeoutMs, 12000);
-  assert.equal(c.minChars, 2500);
-  assert.equal(c.clairicMinChars, 12000);
+  assert.equal(c.minChars, 6000);
   assert.equal(c.minConf, 0.3);
   assert.equal(c.maxPNull, 0.5);
   assert.equal(c.keepP, 0.35);
@@ -80,7 +79,7 @@ test('config: env overrides, model names mapped, bad values fall back', () => {
   const c = M.config({
     CLOUDFLARE_ACCOUNT_ID: 'a', CLOUDFLARE_API_TOKEN: 't', CHISLE_CF_API_BASE: 'http://x/y/',
     CHISLE_CLAIRIC_MODEL: 'clairic-flash', CHISLE_CLEF_MODEL: 'clef-flash',
-    CHISLE_MODEL_TIMEOUT_MS: '500', CHISLE_MODEL_MIN_CHARS: '10', CHISLE_CLAIRIC_MIN_CHARS: '777', CHISLE_CLAIRIC_MIN_CONF: '0.6',
+    CHISLE_MODEL_TIMEOUT_MS: '500', CHISLE_MODEL_MIN_CHARS: '10', CHISLE_CLAIRIC_MIN_CONF: '0.6',
     CHISLE_CLAIRIC_MAX_PNULL: '0.2', CHISLE_CLEF_KEEP_P: '0.5', CHISLE_MODEL_LOG: '/tmp/zz.jsonl',
   });
   assert.equal(c.apiBase, 'http://x/y');
@@ -88,7 +87,6 @@ test('config: env overrides, model names mapped, bad values fall back', () => {
   assert.equal(c.clefModel, 'clef-flash');
   assert.equal(c.timeoutMs, 500);
   assert.equal(c.minChars, 10);
-  assert.equal(c.clairicMinChars, 777);
   assert.equal(c.minConf, 0.6);
   assert.equal(c.maxPNull, 0.2);
   assert.equal(c.keepP, 0.5);
@@ -371,26 +369,6 @@ test('selectForTask happy path', async () => {
     assert.equal(clairic.body.state, FILTERED);
     assert.deepEqual(Object.keys(clairic.body.fields).sort(), ['key_excerpt', 'outcome']);
     assert.ok(clairic.body.fields.key_excerpt.instructions.includes('fix the date parser'));
-  });
-});
-
-test('selectForTask: below clairicMinChars makes the Clef call only', async () => {
-  await withStub(defaultHandler(), async ({ cfg, reqs }) => {
-    const out = await sel({ ...cfg, clairicMinChars: FILTERED.length + 1 });
-    assert.equal(reqs.length, 1);
-    assert.equal(reqs[0].model, 'clef');
-    assert.equal(typeof out, 'string');
-    assert.ok(out.length < FILTERED.length);
-    assert.ok(out.includes('FAILMARK') && out.includes('ERRMARK') && out.includes('OUTCOMEMARK'));
-    assert.ok(!out.includes('SPANMARK'));
-    assert.ok(out.startsWith(FILTERED.split('\n')[0]));
-  });
-});
-
-test('selectForTask: at or above clairicMinChars makes both calls', async () => {
-  await withStub(defaultHandler(), async ({ cfg, reqs }) => {
-    await sel({ ...cfg, clairicMinChars: FILTERED.length });
-    assert.equal(reqs.length, 2);
   });
 });
 

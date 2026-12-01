@@ -132,8 +132,7 @@ used for the compress/pass-through decision only.
 |---|---|---|
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | from `<configDir>/cloudflare.env` | credentials; absent → layer off |
 | `CHISLE_MODEL_LAYER` | `on` when credentials exist | `off` disables |
-| `CHISLE_MODEL_MIN_CHARS` | 2500 | filtered output size that triggers the models |
-| `CHISLE_CLAIRIC_MIN_CHARS` | 12000 | below this filtered size only Clef runs (no Clairic call); at or above, Clef + Clairic in parallel |
+| `CHISLE_MODEL_MIN_CHARS` | 6000 | filtered output size that triggers the models |
 | `CHISLE_MODEL_TIMEOUT_MS` | 12000 | per model call |
 | `CHISLE_CLAIRIC_MODEL` / `CHISLE_CLEF_MODEL` | `clairic` / `clef` | model choice |
 | `CHISLE_CLAIRIC_MIN_CONF`, `CHISLE_CLAIRIC_MAX_PNULL` | 0.3, 0.5 | Clairic answer gates |

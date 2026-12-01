@@ -409,7 +409,7 @@ test('buildReport: C vs baseline A and B', () => {
 const BD = require(path.join(B, 'breakdown.js'));
 const BASE = path.join(B, 'raw', 'baseline');
 
-test('llmBreakdown reproduces total_cost_usd of A__py-click-show-envvar__r1 exactly', () => {
+test('llmBreakdown reproduces total_cost_usd of A__py-click-show-envvar__r1 exactly', { skip: !fs.existsSync(path.join(BASE, 'A__py-click-show-envvar__r1', 'result.json')) && 'no baseline' }, () => {
   const result = JSON.parse(fs.readFileSync(path.join(BASE, 'A__py-click-show-envvar__r1', 'result.json'), 'utf8'));
   const bd = BD.llmBreakdown(result, 'claude-sonnet-5-5');
   assert.deepEqual(bd.tokens, { input: 14, cache_write_1h: 28919, cache_write_5m: 0, cache_read: 212232, output: 2117, thinking: 191 });
